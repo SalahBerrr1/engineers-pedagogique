@@ -95,6 +95,8 @@ export default function N1DashboardPage() {
   const [isClearing, setIsClearing] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [viewMode, setViewMode] = useState("calendar");
+  const [teacherWishes, setTeacherWishes] = useState([]);
+  const [loadingWishes, setLoadingWishes] = useState(false);
 
   const filteredModules = useMemo(
     () =>
@@ -233,6 +235,24 @@ export default function N1DashboardPage() {
     setGroupAssignments(data.groupAssignments || []);
   }, []);
 
+  const fetchTeacherWishes = useCallback(async () => {
+    setLoadingWishes(true);
+    try {
+      const res = await fetch("/api/wishes/all", {
+        headers: { "x-user-role": "N1" },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to load teacher wishes.");
+      }
+      setTeacherWishes(Array.isArray(data) ? data : []);
+    } catch (err) {
+      toast.error(err.message || "Unable to load teacher wishes.");
+    } finally {
+      setLoadingWishes(false);
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
 
@@ -244,6 +264,9 @@ export default function N1DashboardPage() {
       fetchJson("/api/teachers"),
       fetchJson("/api/assignments"),
       fetchJson("/api/config"),
+      fetch("/api/wishes/all", { headers: { "x-user-role": "N1" } }).then((r) =>
+        r.ok ? r.json() : []
+      ),
     ])
       .then(
         ([
@@ -254,6 +277,7 @@ export default function N1DashboardPage() {
           teacherList,
           assignmentData,
           configData,
+          wishesList,
         ]) => {
           if (!active) return;
           const profileDept =
@@ -278,6 +302,7 @@ export default function N1DashboardPage() {
           setTeachers(Array.isArray(teacherList) ? teacherList : []);
           setTeachingAssignments(assignmentData.teachingAssignments || []);
           setGroupAssignments(assignmentData.groupAssignments || []);
+          setTeacherWishes(Array.isArray(wishesList) ? wishesList : []);
 
           if (Array.isArray(moduleList) && moduleList.length > 0) {
             setModuleId(String(moduleList[0].id));
@@ -1212,6 +1237,20 @@ export default function N1DashboardPage() {
           >
             Teaching Assignments
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("wishes");
+              fetchTeacherWishes();
+            }}
+            className={`cursor-pointer border-b-2 px-4 py-4 text-sm font-semibold transition ${
+              activeTab === "wishes"
+                ? "border-blue-600 text-blue-600"
+                : "border-transparent text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            Teacher Wishes
+          </button>
         </div>
 
         <div className="p-6">
@@ -1868,6 +1907,94 @@ export default function N1DashboardPage() {
                   </div>
                 </div>
               </div>
+            </div>
+          )}
+
+          {activeTab === "wishes" && (
+            <div className="space-y-4">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold text-slate-900">
+                    Teacher Wishes (Fiches de vœux)
+                  </h2>
+                  <p className="text-sm text-slate-500">
+                    Review each faculty member&apos;s top 3 preferred modules before assigning teaching loads.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={fetchTeacherWishes}
+                  className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                >
+                  Refresh Wishes
+                </button>
+              </div>
+
+              {loadingWishes ? (
+                <div className="flex items-center justify-center gap-3 py-10 text-sm text-slate-500">
+                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+                  Loading teacher wishes...
+                </div>
+              ) : teacherWishes.length === 0 ? (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500">
+                  No teachers found.
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      <tr>
+                        <th className="px-4 py-3">Teacher Name</th>
+                        <th className="px-4 py-3">Choice 1</th>
+                        <th className="px-4 py-3">Choice 2</th>
+                        <th className="px-4 py-3">Choice 3</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 bg-white">
+                      {teacherWishes.map((tw) => (
+                        <tr key={tw.id} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-3.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-semibold text-slate-900">
+                                {tw.name}
+                              </span>
+                              {!tw.submitted && (
+                                <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                                  Status: Pending
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs text-slate-500">
+                              {tw.email}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 font-medium text-slate-800">
+                            {tw.choice1 || (
+                              <span className="text-xs italic text-slate-400">
+                                —
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3.5 text-slate-700">
+                            {tw.choice2 || (
+                              <span className="text-xs italic text-slate-400">
+                                —
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3.5 text-slate-700">
+                            {tw.choice3 || (
+                              <span className="text-xs italic text-slate-400">
+                                —
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
         </div>
