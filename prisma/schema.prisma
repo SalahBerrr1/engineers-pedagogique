@@ -79,6 +79,7 @@ model User {
   attendances         Attendance[]         @relation("StudentAttendances")
   teachingAssignments TeachingAssignment[]
   groupAssignments    GroupAssignment[]
+  attendanceRecords   AttendanceRecord[]   @relation("StudentAttendanceRecords")
 }
 
 model Group {
@@ -147,22 +148,46 @@ model GroupAssignment {
 }
 
 model Session {
-  id           Int           @id @default(autoincrement())
-  moduleId     Int
-  groupId      Int?
-  teacherId    Int
-  roomId       Int?
-  type         SessionType   @default(CM)
-  academicYear String        @default("2025-2026")
-  semester     String        @default("S1")
-  day          String?
-  time         String?
-  status       SessionStatus @default(DRAFT)
-  module       Module        @relation(fields: [moduleId], references: [id])
-  group        Group?        @relation(fields: [groupId], references: [id])
-  teacher      User          @relation("TeacherSessions", fields: [teacherId], references: [id])
-  room         Room?         @relation(fields: [roomId], references: [id])
-  attendances  Attendance[]
+  id                 Int                 @id @default(autoincrement())
+  moduleId           Int
+  groupId            Int?
+  teacherId          Int
+  roomId             Int?
+  type               SessionType         @default(CM)
+  academicYear       String              @default("2025-2026")
+  semester           String              @default("S1")
+  day                String?
+  time               String?
+  status             SessionStatus       @default(DRAFT)
+  module             Module              @relation(fields: [moduleId], references: [id])
+  group              Group?              @relation(fields: [groupId], references: [id])
+  teacher            User                @relation("TeacherSessions", fields: [teacherId], references: [id])
+  room               Room?               @relation(fields: [roomId], references: [id])
+  attendances        Attendance[]
+  attendanceSessions AttendanceSession[]
+}
+
+model AttendanceSession {
+  id        Int                @id @default(autoincrement())
+  sessionId Int
+  token     String             @unique
+  expiresAt DateTime
+  status    String             @default("OPEN")
+  session   Session            @relation(fields: [sessionId], references: [id])
+  records   AttendanceRecord[]
+}
+
+model AttendanceRecord {
+  id                  Int               @id @default(autoincrement())
+  attendanceSessionId Int
+  studentId           Int
+  status              AttendanceStatus  @default(PRESENT)
+  mode                String            @default("QR")
+  scannedAt           DateTime          @default(now())
+  attendanceSession   AttendanceSession @relation(fields: [attendanceSessionId], references: [id])
+  student             User              @relation("StudentAttendanceRecords", fields: [studentId], references: [id])
+
+  @@unique([attendanceSessionId, studentId])
 }
 
 model TimetableConfig {
