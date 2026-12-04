@@ -8,6 +8,9 @@ const DEFAULT_CONFIG = {
   workingDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
   startTime: "08:00",
   endTime: "17:00",
+  sessionDuration: 90,
+  breakDuration: 10,
+  lunchDuration: 60,
 };
 
 export async function GET() {
@@ -42,6 +45,9 @@ export async function PUT(request) {
       workingDays,
       startTime,
       endTime,
+      sessionDuration: rawSessionDuration,
+      breakDuration: rawBreakDuration,
+      lunchDuration: rawLunchDuration,
     } = body;
 
     if (!Array.isArray(workingDays) || workingDays.length === 0) {
@@ -58,6 +64,38 @@ export async function PUT(request) {
       );
     }
 
+    const sessionDuration =
+      rawSessionDuration !== undefined
+        ? Number(rawSessionDuration)
+        : DEFAULT_CONFIG.sessionDuration;
+    const breakDuration =
+      rawBreakDuration !== undefined
+        ? Number(rawBreakDuration)
+        : DEFAULT_CONFIG.breakDuration;
+    const lunchDuration =
+      rawLunchDuration !== undefined
+        ? Number(rawLunchDuration)
+        : DEFAULT_CONFIG.lunchDuration;
+
+    if (!Number.isFinite(sessionDuration) || sessionDuration < 15) {
+      return NextResponse.json(
+        { error: "Session duration must be at least 15 minutes." },
+        { status: 400 }
+      );
+    }
+    if (!Number.isFinite(breakDuration) || breakDuration < 0) {
+      return NextResponse.json(
+        { error: "Break duration cannot be negative." },
+        { status: 400 }
+      );
+    }
+    if (!Number.isFinite(lunchDuration) || lunchDuration < 0) {
+      return NextResponse.json(
+        { error: "Lunch break duration cannot be negative." },
+        { status: 400 }
+      );
+    }
+
     const existing = await prisma.timetableConfig.findFirst({
       orderBy: { id: "asc" },
     });
@@ -69,6 +107,9 @@ export async function PUT(request) {
       workingDays,
       startTime,
       endTime,
+      sessionDuration,
+      breakDuration,
+      lunchDuration,
     };
 
     const saved = existing

@@ -17,6 +17,12 @@ export async function POST(request) {
 
     const academicYear = body?.academicYear || config?.academicYear || "2025-2026";
     const semester = body?.semester || config?.semester || "S1";
+    const mode = ["NORMAL", "RAMADAN", "EXAM"].includes(
+      String(body?.mode || "").toUpperCase()
+    )
+      ? String(body.mode).toUpperCase()
+      : "NORMAL";
+    const departmentId = body?.department || config?.department || "Computer Science";
     const workingDays =
       Array.isArray(body?.workingDays) && body.workingDays.length > 0
         ? body.workingDays
@@ -25,8 +31,49 @@ export async function POST(request) {
         : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
     const startTime = body?.startTime || config?.startTime || "08:00";
     const endTime = body?.endTime || config?.endTime || "17:00";
+    const sessionDuration = Number(
+      body?.sessionDuration ?? config?.sessionDuration ?? 90
+    );
+    const breakDuration = Number(
+      body?.breakDuration ?? config?.breakDuration ?? 10
+    );
+    const lunchDuration = Number(
+      body?.lunchDuration ?? config?.lunchDuration ?? 60
+    );
 
-    const timeSlots = generateWorkingTimeSlots(startTime, endTime);
+    let timeSlots = [];
+    if (mode === "RAMADAN" || mode === "EXAM") {
+      const customSlots = await prisma.customTimeSlot.findMany({
+        where: { mode, departmentId },
+        orderBy: { startTime: "asc" },
+      });
+      const fallback =
+        mode === "RAMADAN"
+          ? [
+              { startTime: "08:30", endTime: "09:15" },
+              { startTime: "09:20", endTime: "10:05" },
+              { startTime: "10:15", endTime: "11:00" },
+              { startTime: "11:05", endTime: "11:50" },
+            ]
+          : [
+              { startTime: "08:30", endTime: "10:30" },
+              { startTime: "11:00", endTime: "13:00" },
+              { startTime: "14:00", endTime: "16:00" },
+            ];
+      const sourceSlots = customSlots.length > 0 ? customSlots : fallback;
+      timeSlots = sourceSlots.map((s) => ({
+        time: `${s.startTime} - ${s.endTime}`,
+        is_morning: s.startTime < "12:00",
+        is_late_afternoon: s.startTime >= "15:00",
+      }));
+    } else {
+      timeSlots = generateWorkingTimeSlots(startTime, endTime, {
+        sessionDuration,
+        breakDuration,
+        lunchDuration,
+      });
+    }
+
     if (timeSlots.length === 0) {
       return NextResponse.json(
         {
@@ -63,7 +110,7 @@ export async function POST(request) {
 
     const [unassignedSessions, availableRooms, allGroups] = await Promise.all([
       prisma.session.findMany({
-        where: { status: "UNASSIGNED", academicYear, semester },
+        where: { status: "UNASSIGNED", academicYear, semester, mode },
         include: {
           group: { select: { id: true, size: true, year: true, specialty: true } },
           module: { select: { id: true, year: true, specialty: true } },

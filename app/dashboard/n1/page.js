@@ -70,6 +70,9 @@ export default function N1DashboardPage() {
     workingDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
     startTime: "08:00",
     endTime: "17:00",
+    sessionDuration: 90,
+    breakDuration: 10,
+    lunchDuration: 60,
   });
   const [isSavingConfig, setIsSavingConfig] = useState(false);
 
@@ -95,9 +98,13 @@ export default function N1DashboardPage() {
   const [isClearing, setIsClearing] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [viewMode, setViewMode] = useState("calendar");
+  const [currentMode, setCurrentMode] = useState("NORMAL");
+  const [customSlots, setCustomSlots] = useState([]);
+  const [isSlotsModalOpen, setIsSlotsModalOpen] = useState(false);
+  const [draftSlots, setDraftSlots] = useState([]);
+  const [isSavingSlots, setIsSavingSlots] = useState(false);
   const [teacherWishes, setTeacherWishes] = useState([]);
   const [loadingWishes, setLoadingWishes] = useState(false);
-  const [teacherAbsencesToday, setTeacherAbsencesToday] = useState([]);
 
   const filteredModules = useMemo(
     () =>
@@ -154,27 +161,59 @@ export default function N1DashboardPage() {
     [config.workingDays]
   );
 
-  const availableTimeSlots = useMemo(
-    () => generateWorkingTimeSlots(config.startTime, config.endTime).map((s) => s.time),
-    [config.startTime, config.endTime]
+  const visibleSessions = useMemo(
+    () =>
+      sessions.filter((s) => (s.mode || "NORMAL") === currentMode),
+    [sessions, currentMode]
   );
+
+  const availableTimeSlots = useMemo(() => {
+    if (currentMode !== "NORMAL" && customSlots.length > 0) {
+      return customSlots.map((s) => `${s.startTime} - ${s.endTime}`);
+    }
+    return generateWorkingTimeSlots(config.startTime, config.endTime, {
+      sessionDuration: config.sessionDuration,
+      breakDuration: config.breakDuration,
+      lunchDuration: config.lunchDuration,
+    }).map((s) => s.time);
+  }, [
+    currentMode,
+    customSlots,
+    config.startTime,
+    config.endTime,
+    config.sessionDuration,
+    config.breakDuration,
+    config.lunchDuration,
+  ]);
 
   const calendarTimeSlots = useMemo(() => {
     const merged = new Set(availableTimeSlots);
-    for (const s of sessions) {
+    for (const s of visibleSessions) {
       if (s.time) merged.add(s.time);
     }
     return Array.from(merged).sort();
-  }, [availableTimeSlots, sessions]);
+  }, [availableTimeSlots, visibleSessions]);
 
   const maxWeeklyCapacity = useMemo(
     () =>
       calculateMaxWeeklyCapacity(
         config.startTime,
         config.endTime,
-        config.workingDays.length
+        config.workingDays.length,
+        {
+          sessionDuration: config.sessionDuration,
+          breakDuration: config.breakDuration,
+          lunchDuration: config.lunchDuration,
+        }
       ),
-    [config.startTime, config.endTime, config.workingDays.length]
+    [
+      config.startTime,
+      config.endTime,
+      config.workingDays.length,
+      config.sessionDuration,
+      config.breakDuration,
+      config.lunchDuration,
+    ]
   );
 
   const effectiveDay = useMemo(() => {
@@ -195,28 +234,106 @@ export default function N1DashboardPage() {
     return filteredRooms[0] ? String(filteredRooms[0].id) : "";
   }, [filteredRooms, roomId]);
 
-  const loadSessionsData = useCallback(async () => {
-    const token = localStorage.getItem("pui_token");
-    const role = localStorage.getItem("pui_role") || "N1";
-    const res = await fetch("/api/sessions", {
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        "x-user-role": role,
-      },
-    });
+  const loadSessionsData = useCallback(
+    async (modeOverride) => {
+      const targetMode = modeOverride || currentMode;
+      const token = localStorage.getItem("pui_token");
+      const role = localStorage.getItem("pui_role") || "N1";
+      const res = await fetch(
+        `/api/sessions?mode=${encodeURIComponent(targetMode)}`,
+        {
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            "x-user-role": role,
+          },
+        }
+      );
 
-    const contentType = res.headers.get("content-type") || "";
-    if (!contentType.includes("application/json")) {
-      throw new Error(`Unexpected response from /api/sessions (HTTP ${res.status}).`);
-    }
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        throw new Error(
+          `Unexpected response from /api/sessions (HTTP ${res.status}).`
+        );
+      }
 
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(
+          data.error || data.message || "Failed to load timetable sessions."
+        );
+      }
+
+      return Array.isArray(data) ? data : data.sessions || [];
+    },
+    [currentMode]
+  );
+
+  const fetchSlotsForMode = useCallback(async (mode, dept) => {
+    const res = await fetch(
+      `/api/timetable/slots?mode=${encodeURIComponent(mode)}&departmentId=${encodeURIComponent(
+        dept || "Computer Science"
+      )}`
+    );
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || data.message || "Failed to load timetable sessions.");
+      throw new Error(data.error || "Failed to load mode time slots.");
     }
-
-    return Array.isArray(data) ? data : data.sessions || [];
+    return Array.isArray(data.slots) ? data.slots : [];
   }, []);
+
+  const handleSwitchMode = async (nextMode) => {
+    if (nextMode === currentMode) return;
+    setCurrentMode(nextMode);
+    try {
+      const [list, slots] = await Promise.all([
+        loadSessionsData(nextMode),
+        fetchSlotsForMode(nextMode, config.department),
+      ]);
+      setSessions(list);
+      setCustomSlots(slots);
+    } catch (err) {
+      toast.error(err.message || `Failed to switch to ${nextMode} mode.`);
+    }
+  };
+
+  const openSlotsEditorModal = () => {
+    setDraftSlots(
+      customSlots.length > 0
+        ? customSlots.map((s) => ({
+            startTime: s.startTime,
+            endTime: s.endTime,
+          }))
+        : [{ startTime: "08:30", endTime: "09:15" }]
+    );
+    setIsSlotsModalOpen(true);
+  };
+
+  const handleSaveCustomSlots = async (e) => {
+    e.preventDefault();
+    setIsSavingSlots(true);
+    try {
+      const res = await fetch("/api/timetable/slots", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: currentMode,
+          departmentId: config.department,
+          slots: draftSlots,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to save custom time slots.");
+      }
+      setCustomSlots(Array.isArray(data.slots) ? data.slots : []);
+      setIsSlotsModalOpen(false);
+      toast.success(`${currentMode} time slots updated.`);
+    } catch (err) {
+      toast.error(err.message || "Unable to save time slots.");
+    } finally {
+      setIsSavingSlots(false);
+    }
+  };
 
   const fetchSessions = useCallback(async () => {
     setLoading(true);
@@ -295,6 +412,9 @@ export default function N1DashboardPage() {
                 : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
             startTime: configData?.startTime || "08:00",
             endTime: configData?.endTime || "17:00",
+            sessionDuration: configData?.sessionDuration ?? 90,
+            breakDuration: configData?.breakDuration ?? 10,
+            lunchDuration: configData?.lunchDuration ?? 60,
           });
           setSessions(sessionList);
           setModules(Array.isArray(moduleList) ? moduleList : []);
@@ -347,12 +467,7 @@ export default function N1DashboardPage() {
         const newlyDetected = Array.isArray(data.detectedAbsences)
           ? data.detectedAbsences
           : [];
-        const todayAbsent = Array.isArray(data.todayAbsentSessions)
-          ? data.todayAbsentSessions
-          : [];
-        setTeacherAbsencesToday(todayAbsent);
         if (newlyDetected.length > 0) {
-          toast.error(`${newlyDetected.length} teacher absence(s) detected!`);
           loadSessionsData()
             .then((list) => {
               if (active) setSessions(list);
@@ -428,9 +543,14 @@ export default function N1DashboardPage() {
         body: JSON.stringify({
           academicYear: config.academicYear,
           semester: config.semester,
+          department: config.department,
+          mode: currentMode,
           workingDays: config.workingDays,
           startTime: config.startTime,
           endTime: config.endTime,
+          sessionDuration: config.sessionDuration,
+          breakDuration: config.breakDuration,
+          lunchDuration: config.lunchDuration,
           selectedRoomIds,
           preferences,
         }),
@@ -674,6 +794,7 @@ export default function N1DashboardPage() {
           teacherId: Number(teacherId),
           academicYear: config.academicYear,
           semester: config.semester,
+          mode: currentMode,
           day: effectiveDay,
           time: effectiveTime,
           roomId: Number(effectiveRoomId),
@@ -737,6 +858,7 @@ export default function N1DashboardPage() {
           specialty: selectedSpecialty,
           academicYear: config.academicYear,
           semester: config.semester,
+          mode: currentMode,
           count,
         }),
       });
@@ -853,35 +975,116 @@ export default function N1DashboardPage() {
 
   return (
     <div className="space-y-8">
-      {teacherAbsencesToday.length > 0 && (
-        <div className="rounded-2xl border border-red-300 bg-red-50 p-4 text-red-900 shadow-sm">
-          <div className="flex items-start gap-3">
-            <svg
-              className="mt-0.5 h-5 w-5 shrink-0 text-red-600"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={2}
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
-              />
-            </svg>
-            <div className="flex-1">
-              <h3 className="text-sm font-bold text-red-800">
-                RG-14 Alert: {teacherAbsencesToday.length} Teacher Absence(s) Detected Today
-              </h3>
-              <ul className="mt-1.5 space-y-1 text-xs text-red-700">
-                {teacherAbsencesToday.map((item) => (
-                  <li key={item.id}>
-                    <strong>{item.teacherName}</strong> missed the 15-minute roll call window for{" "}
-                    <strong>{item.moduleName}</strong> ({item.time} · {item.roomCode}).
-                  </li>
-                ))}
-              </ul>
+      {/* Custom Time Grid Editor Modal (RAMADAN / EXAM) */}
+      {isSlotsModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
+                  {currentMode} Mode
+                </span>
+                <h3 className="mt-2 text-lg font-bold text-slate-900">
+                  Configure Custom Time Slots
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Customize start and end times used by the calendar and AI solver for {currentMode}.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsSlotsModalOpen(false)}
+                className="cursor-pointer rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                aria-label="Close slots modal"
+              >
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
             </div>
+
+            <form onSubmit={handleSaveCustomSlots} className="space-y-4">
+              <div className="max-h-72 space-y-2.5 overflow-y-auto pr-1">
+                {draftSlots.map((slot, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-2.5"
+                  >
+                    <span className="w-12 text-xs font-semibold text-slate-500">
+                      Slot {idx + 1}
+                    </span>
+                    <input
+                      type="time"
+                      required
+                      value={slot.startTime}
+                      onChange={(e) =>
+                        setDraftSlots((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, startTime: e.target.value } : item
+                          )
+                        )
+                      }
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+                    />
+                    <span className="text-xs text-slate-400">to</span>
+                    <input
+                      type="time"
+                      required
+                      value={slot.endTime}
+                      onChange={(e) =>
+                        setDraftSlots((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, endTime: e.target.value } : item
+                          )
+                        )
+                      }
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+                    />
+                    <button
+                      type="button"
+                      disabled={draftSlots.length <= 1}
+                      onClick={() =>
+                        setDraftSlots((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="ml-auto cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraftSlots((prev) => [
+                      ...prev,
+                      { startTime: "12:00", endTime: "13:00" },
+                    ])
+                  }
+                  className="cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                >
+                  + Add Slot
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsSlotsModalOpen(false)}
+                    className="cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingSlots}
+                    className="cursor-pointer rounded-xl bg-blue-600 px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60"
+                  >
+                    {isSavingSlots ? "Saving..." : "Save Time Slots"}
+                  </button>
+                </div>
+              </div>
+            </form>
           </div>
         </div>
       )}
@@ -1102,20 +1305,54 @@ export default function N1DashboardPage() {
         </span>
       </div>
 
+      {/* 3-Way Timetable Mode Switcher (RG-02 / E-00) */}
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
+        {[
+          { id: "NORMAL", label: "Normal Timetable" },
+          { id: "RAMADAN", label: "Ramadan Timetable" },
+          { id: "EXAM", label: "Exam Timetable" },
+        ].map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => handleSwitchMode(m.id)}
+            className={`flex-1 cursor-pointer rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+              currentMode === m.id
+                ? "bg-blue-600 text-white shadow-sm"
+                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            }`}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
       {/* Global Timetable Settings Card */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              Timetable Settings
+              Timetable Settings ({currentMode})
             </h2>
             <p className="text-xs text-slate-500">
               Global constraints applied to manual dropdowns, weekly capacity, and the AI solver.
             </p>
           </div>
-          <span className="inline-flex w-fit items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-            {availableTimeSlots.length} slot(s) / day
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex w-fit items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+              {availableTimeSlots.length} slot(s) / day
+              {currentMode === "NORMAL" ? " (Read-only)" : ""}
+            </span>
+            {currentMode !== "NORMAL" && (
+              <button
+                type="button"
+                onClick={openSlotsEditorModal}
+                className="cursor-pointer rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+              >
+                Configure Time Slots
+              </button>
+            )}
+          </div>
         </div>
 
         <form onSubmit={handleSaveConfig} className="space-y-4">
@@ -1182,6 +1419,65 @@ export default function N1DashboardPage() {
                 required
                 value={config.endTime}
                 onChange={(e) => setConfig((prev) => ({ ...prev, endTime: e.target.value }))}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Session Duration (mins)
+              </label>
+              <input
+                type="number"
+                min={15}
+                required
+                value={config.sessionDuration}
+                onChange={(e) =>
+                  setConfig((prev) => ({
+                    ...prev,
+                    sessionDuration: Number(e.target.value) || 0,
+                  }))
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Break Between Sessions (mins)
+              </label>
+              <input
+                type="number"
+                min={0}
+                required
+                value={config.breakDuration}
+                onChange={(e) =>
+                  setConfig((prev) => ({
+                    ...prev,
+                    breakDuration: Math.max(0, Number(e.target.value) || 0),
+                  }))
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700">
+                Lunch Break (mins)
+              </label>
+              <input
+                type="number"
+                min={0}
+                required
+                value={config.lunchDuration}
+                onChange={(e) =>
+                  setConfig((prev) => ({
+                    ...prev,
+                    lunchDuration: Math.max(0, Number(e.target.value) || 0),
+                  }))
+                }
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
               />
             </div>
@@ -2070,7 +2366,7 @@ export default function N1DashboardPage() {
         <div className="flex flex-col gap-3 border-b border-slate-200 px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-lg font-semibold text-slate-900">
-              Scheduled Classes ({sessions.length})
+              Scheduled Classes ({visibleSessions.length})
             </h2>
             {/* View Toggle */}
             <div className="no-print inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
@@ -2217,7 +2513,7 @@ export default function N1DashboardPage() {
                       {slot}
                     </div>
                     {availableDays.map((dayName) => {
-                      const cellSessions = sessions.filter(
+                      const cellSessions = visibleSessions.filter(
                         (s) => s.day === dayName && s.time === slot
                       );
                       return (
@@ -2275,9 +2571,9 @@ export default function N1DashboardPage() {
               </div>
             </div>
           </div>
-        ) : sessions.length === 0 ? (
+        ) : visibleSessions.length === 0 ? (
           <div className="py-12 text-center text-sm text-slate-500">
-            No scheduled sessions found. Create one above to get started.
+            No scheduled sessions found for {currentMode} mode. Create one above to get started.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -2294,7 +2590,7 @@ export default function N1DashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
-                {sessions.map((session) => {
+                {visibleSessions.map((session) => {
                   const moduleLabel =
                     session.module?.name ||
                     (session.moduleId ? `Module ID: ${session.moduleId}` : session.module);

@@ -214,6 +214,7 @@ model Session {
   semester           String              @default("S1")
   day                String?
   time               String?
+  mode               String              @default("NORMAL")
   status             SessionStatus       @default(DRAFT)
   module             Module              @relation(fields: [moduleId], references: [id])
   group              Group?              @relation(fields: [groupId], references: [id])
@@ -293,9 +294,21 @@ model TimetableConfig {
   academicYear String   @default("2025-2026")
   semester     String   @default("S1")
   workingDays  String[] @default(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"])
-  startTime    String   @default("08:00")
-  endTime      String   @default("17:00")
+  startTime       String   @default("08:00")
+  endTime         String   @default("17:00")
+  sessionDuration Int      @default(90)
+  breakDuration   Int      @default(10)
+  lunchDuration   Int      @default(60)
+  mode            String   @default("NORMAL")
   updatedAt    DateTime @updatedAt
+}
+
+model CustomTimeSlot {
+  id           Int    @id @default(autoincrement())
+  departmentId String @default("Computer Science")
+  mode         String
+  startTime    String
+  endTime      String
 }
 
 model Attendance {

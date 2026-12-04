@@ -26,6 +26,11 @@ export async function POST(request) {
 
     const academicYear = body.academicYear || config?.academicYear || "2025-2026";
     const semester = body.semester || config?.semester || "S1";
+    const mode = ["NORMAL", "RAMADAN", "EXAM"].includes(
+      String(body.mode || "").toUpperCase()
+    )
+      ? String(body.mode).toUpperCase()
+      : "NORMAL";
 
     const targetYear = Number(body.year) || mod.year;
     const targetSpecialty = body.specialty || mod.specialty;
@@ -62,6 +67,7 @@ export async function POST(request) {
           type: "CM",
           academicYear,
           semester,
+          mode,
           day: null,
           time: null,
           status: "UNASSIGNED",
@@ -87,6 +93,7 @@ export async function POST(request) {
             type,
             academicYear,
             semester,
+            mode,
             day: null,
             time: null,
             status: "UNASSIGNED",

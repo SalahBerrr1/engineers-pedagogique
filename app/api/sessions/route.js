@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 
 export async function GET(request) {
   try {
+    const { searchParams } = new URL(request.url);
+    const modeParam = searchParams.get("mode")?.trim().toUpperCase();
     const role = request.headers.get("x-user-role") || "N1";
     const groupIdParam = request.headers.get("x-group-id");
     const teacherIdParam = request.headers.get("x-teacher-id");
@@ -12,6 +14,9 @@ export async function GET(request) {
       where.groupId = Number(groupIdParam);
     } else if (role === "TEACHER" && teacherIdParam) {
       where.teacherId = Number(teacherIdParam);
+    }
+    if (modeParam && ["NORMAL", "RAMADAN", "EXAM"].includes(modeParam)) {
+      where.mode = modeParam;
     }
 
     const sessions = await prisma.session.findMany({
@@ -47,6 +52,7 @@ export async function POST(request) {
       time,
       academicYear: rawAcademicYear,
       semester: rawSemester,
+      mode: rawMode,
       type: rawType,
       kind: rawKind,
       moduleId: rawModuleId,
@@ -56,6 +62,11 @@ export async function POST(request) {
     } = body;
 
     const sessionType = String(rawType || rawKind || "CM").toUpperCase();
+    const sessionMode = ["NORMAL", "RAMADAN", "EXAM"].includes(
+      String(rawMode || "").toUpperCase()
+    )
+      ? String(rawMode).toUpperCase()
+      : "NORMAL";
     if (!["CM", "TD", "TP"].includes(sessionType)) {
       return NextResponse.json(
         { error: "Invalid session type. Must be CM, TD, or TP." },
@@ -310,6 +321,7 @@ export async function POST(request) {
         type: sessionType,
         academicYear,
         semester,
+        mode: sessionMode,
         day,
         time,
         status: "DRAFT",
