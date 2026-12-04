@@ -134,6 +134,18 @@ async function main() {
     },
   });
 
+  const modDistributed = await prisma.module.upsert({
+    where: { name: "Distributed Systems" },
+    update: { year: 1, specialty: "CS", level: "Y1" },
+    create: {
+      name: "Distributed Systems",
+      year: 1,
+      specialty: "CS",
+      level: "Y1",
+      absenceThreshold: 3,
+    },
+  });
+
   // 5. Teaching Assignments (CM) & Group Assignments (TD/TP)
   await prisma.teachingAssignment.upsert({
     where: {
@@ -194,12 +206,63 @@ async function main() {
     });
   }
 
+  // 6. Sample Pedagogical Resources for Distributed Systems
+  const existingResources = await prisma.resource.count({
+    where: { moduleId: modDistributed.id },
+  });
+  if (existingResources === 0) {
+    const samplePdfBase64 = Buffer.from(
+      "%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n%%EOF\n"
+    ).toString("base64");
+
+    await prisma.resource.createMany({
+      data: [
+        {
+          moduleId: modDistributed.id,
+          title: "Distributed Systems Lecture Notes",
+          type: "COURS",
+          version: "1.0",
+          fileUrl: "/uploads/distributed_systems_v1.pdf",
+          fileName: "distributed_systems_v1.pdf",
+          mimeType: "application/pdf",
+          fileSize: 1024,
+          fileData: samplePdfBase64,
+          uploadedById: teacher1.id,
+        },
+        {
+          moduleId: modDistributed.id,
+          title: "Distributed Systems Lecture Notes",
+          type: "COURS",
+          version: "2.0",
+          fileUrl: "/uploads/distributed_systems_v2.pdf",
+          fileName: "distributed_systems_v2.pdf",
+          mimeType: "application/pdf",
+          fileSize: 2048,
+          fileData: samplePdfBase64,
+          uploadedById: teacher1.id,
+        },
+        {
+          moduleId: modDistributed.id,
+          title: "Raft Consensus TD Sheet",
+          type: "TD",
+          version: "1.0",
+          fileUrl: "/uploads/raft_td_1.pdf",
+          fileName: "raft_td_1.pdf",
+          mimeType: "application/pdf",
+          fileSize: 1536,
+          fileData: samplePdfBase64,
+          uploadedById: teacher2.id,
+        },
+      ],
+    });
+  }
+
   console.log("Seed completed:", {
     n1: n1User.email,
     teachers: [teacher1.email, teacher2.email],
     groups: [csY1G1.name, csY1G2.name, csY2G1.name, mathY1G1.name],
     rooms: [amphiA.code, salle1.code, lab1.code],
-    modules: [modAlgo.name, modOS.name, modMath.name],
+    modules: [modAlgo.name, modOS.name, modMath.name, modDistributed.name],
   });
 }
 

@@ -80,6 +80,7 @@ model User {
   teachingAssignments TeachingAssignment[]
   groupAssignments    GroupAssignment[]
   attendanceRecords   AttendanceRecord[]   @relation("StudentAttendanceRecords")
+  uploadedResources   Resource[]           @relation("UploadedResources")
 }
 
 model Group {
@@ -213,12 +214,21 @@ model Attendance {
 }
 
 model Resource {
-  id       Int    @id @default(autoincrement())
-  moduleId Int
-  title    String
-  fileUrl  String
-  version  String @default("1.0")
-  module   Module @relation(fields: [moduleId], references: [id])
+  id           Int      @id @default(autoincrement())
+  moduleId     Int
+  title        String
+  type         String   @default("COURS")
+  version      String   @default("1.0")
+  isPublic     Boolean  @default(true)
+  fileUrl      String
+  fileName     String   @default("document.pdf")
+  mimeType     String   @default("application/pdf")
+  fileSize     Int      @default(0)
+  fileData     String?
+  uploadedById Int?
+  createdAt    DateTime @default(now())
+  module       Module   @relation(fields: [moduleId], references: [id])
+  uploadedBy   User?    @relation("UploadedResources", fields: [uploadedById], references: [id])
 }
 
 model Utilisateur {

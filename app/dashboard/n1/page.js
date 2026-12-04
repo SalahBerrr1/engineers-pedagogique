@@ -43,6 +43,7 @@ export default function N1DashboardPage() {
   const [teachers, setTeachers] = useState([]);
   const [teachingAssignments, setTeachingAssignments] = useState([]);
   const [groupAssignments, setGroupAssignments] = useState([]);
+  const [resourceTree, setResourceTree] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [selectedYear, setSelectedYear] = useState(1);
@@ -244,6 +245,7 @@ export default function N1DashboardPage() {
       fetchJson("/api/teachers"),
       fetchJson("/api/assignments"),
       fetchJson("/api/config"),
+      fetchJson("/api/resources?role=N1"),
     ])
       .then(
         ([
@@ -254,6 +256,7 @@ export default function N1DashboardPage() {
           teacherList,
           assignmentData,
           configData,
+          resourceData,
         ]) => {
           if (!active) return;
           const profileDept =
@@ -278,6 +281,7 @@ export default function N1DashboardPage() {
           setTeachers(Array.isArray(teacherList) ? teacherList : []);
           setTeachingAssignments(assignmentData.teachingAssignments || []);
           setGroupAssignments(assignmentData.groupAssignments || []);
+          setResourceTree(resourceData?.groupedByModule || []);
 
           if (Array.isArray(moduleList) && moduleList.length > 0) {
             setModuleId(String(moduleList[0].id));
@@ -1212,6 +1216,17 @@ export default function N1DashboardPage() {
           >
             Teaching Assignments
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("resources")}
+            className={`cursor-pointer border-b-2 px-4 py-4 text-sm font-semibold transition ${
+              activeTab === "resources"
+                ? "border-blue-600 text-blue-600"
+                : "border-transparent text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            Resources Oversight
+          </button>
         </div>
 
         <div className="p-6">
@@ -1868,6 +1883,81 @@ export default function N1DashboardPage() {
                   </div>
                 </div>
               </div>
+            </div>
+          )}
+
+          {activeTab === "resources" && (
+            <div id="resources" className="space-y-5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold text-slate-900">
+                    Resources Oversight
+                  </h2>
+                  <p className="text-xs font-medium text-slate-500">
+                    Read-only access (◎) per university policy.
+                  </p>
+                </div>
+                <span className="inline-flex w-fit items-center rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                  Read-Only Audit View
+                </span>
+              </div>
+
+              {resourceTree.length === 0 ? (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500">
+                  No pedagogical resources uploaded yet.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {resourceTree.map((modGroup) => (
+                    <div
+                      key={modGroup.moduleId}
+                      className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+                    >
+                      <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3">
+                        <span className="text-sm font-bold text-slate-900">
+                          {modGroup.moduleName}
+                        </span>
+                        <span className="text-xs font-medium text-slate-500">
+                          {modGroup.resources.length} version(s)
+                        </span>
+                      </div>
+                      <div className="divide-y divide-slate-100">
+                        {modGroup.resources.map((resItem) => (
+                          <div
+                            key={resItem.id}
+                            className="flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-semibold text-slate-800">
+                                  {resItem.title}
+                                </span>
+                                <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
+                                  v{resItem.version}
+                                </span>
+                                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+                                  {resItem.type}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-xs text-slate-500">
+                                Uploaded by {resItem.uploadedBy?.name || "Faculty"} ·{" "}
+                                {resItem.fileName} ·{" "}
+                                {new Date(resItem.createdAt).toLocaleString()}
+                              </p>
+                            </div>
+                            <a
+                              href={`/api/resources/${resItem.id}/download?role=N1`}
+                              className="inline-flex w-fit items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                            >
+                              Inspect File
+                            </a>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
