@@ -698,9 +698,7 @@ export default function N1DashboardPage() {
         );
       }
 
-      toast.success(
-        data.message || `Queued ${count} UNASSIGNED ${type} session(s) for AI scheduling.`
-      );
+      toast.success("Sessions queued successfully! Ready for AI generation.");
 
       await fetchSessions();
     } catch (err) {
@@ -1883,9 +1881,10 @@ export default function N1DashboardPage() {
               Scheduled Classes ({sessions.length})
             </h2>
             {/* View Toggle */}
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+            <div className="no-print inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
               <button
                 type="button"
+                aria-pressed={viewMode === "calendar"}
                 onClick={() => setViewMode("calendar")}
                 className={`cursor-pointer rounded-lg px-3 py-1.5 transition ${
                   viewMode === "calendar"
@@ -1897,6 +1896,7 @@ export default function N1DashboardPage() {
               </button>
               <button
                 type="button"
+                aria-pressed={viewMode === "table"}
                 onClick={() => setViewMode("table")}
                 className={`cursor-pointer rounded-lg px-3 py-1.5 transition ${
                   viewMode === "table"
@@ -1962,6 +1962,20 @@ export default function N1DashboardPage() {
           </div>
         ) : viewMode === "calendar" ? (
           <div className="overflow-x-auto bg-white">
+            {unassignedCount > 0 && (
+              <div className="no-print mx-5 mt-4 flex flex-col gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs font-semibold text-blue-800 sm:flex-row sm:items-center sm:justify-between">
+                <span>
+                  Unassigned Queue: {unassignedCount} session(s) waiting for AI
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("table")}
+                  className="w-fit cursor-pointer text-blue-700 underline hover:text-blue-900"
+                >
+                  View in Table View
+                </button>
+              </div>
+            )}
             <div id="timetable-export" className="min-w-[820px] bg-white p-5">
               <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
                 <div>
@@ -2118,10 +2132,10 @@ export default function N1DashboardPage() {
                         {roomLabel}
                       </td>
                       <td className="whitespace-nowrap px-6 py-4 text-slate-600">
-                        {session.day || "—"}
+                        {session.day || "TBD"}
                       </td>
                       <td className="whitespace-nowrap px-6 py-4 text-slate-600">
-                        {session.time || "—"}
+                        {session.time || "TBD"}
                       </td>
                       <td className="whitespace-nowrap px-6 py-4">
                         <span
