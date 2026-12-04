@@ -277,6 +277,16 @@ export default function DashboardLayout({ children }) {
                 ),
               },
               {
+                name: "Attendance History",
+                href: "/dashboard/teacher/history",
+                active: pathname === "/dashboard/teacher/history",
+                icon: (
+                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                  </svg>
+                ),
+              },
+              {
                 name: "Resources",
                 href: "/dashboard/teacher/resources",
                 active: pathname === "/dashboard/teacher/resources",

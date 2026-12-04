@@ -233,6 +233,54 @@ function TeacherAttendanceContent() {
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   };
 
+  const escapeCsvCell = (value) => {
+    const str = String(value ?? "");
+    if (/[",\n\r]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
+  const exportToCSV = () => {
+    if (!activeSession || liveStudents.length === 0) return;
+
+    const header = ["Student Name", "Email", "Status", "Mode"];
+    const rows = liveStudents.map((s) => [
+      s.name || "",
+      s.email || "",
+      s.status === "PRESENT" ? "Present" : "Absent",
+      s.mode || "Manual",
+    ]);
+
+    const csvContent = [header, ...rows]
+      .map((row) => row.map(escapeCsvCell).join(","))
+      .join("\r\n");
+
+    const moduleName = (
+      activeSession.module?.name || `Session_${activeSession.id}`
+    )
+      .replace(/[^a-zA-Z0-9_-]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const fileName = `Attendance_${moduleName}_${dateStr}.csv`;
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${fileName}`);
+  };
+
+  const handleDownloadPdf = () => {
+    if (liveStudents.length === 0) return;
+    window.print();
+  };
+
   const activeSessions = sessions
     .filter((s) => s.status !== "CANCELLED" && s.status !== "UNASSIGNED")
     .sort((a, b) => {
@@ -389,7 +437,7 @@ function TeacherAttendanceContent() {
       {/* Active Live QR & Polling Attendance Section */}
       {activeSession && (
         <div id="attendance" className="space-y-6">
-          <section className="rounded-2xl border border-blue-200 bg-white p-6 shadow-sm">
+          <section className="no-print rounded-2xl border border-blue-200 bg-white p-6 shadow-sm">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="flex items-center gap-2">
@@ -466,20 +514,52 @@ function TeacherAttendanceContent() {
           </section>
 
           {/* Live Student Attendance List (polled every 3s) */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+          <section
+            id="attendance-export"
+            className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+          >
+            {/* Print-only Attendance Sheet Header */}
+            <div className="hidden border-b border-slate-200 px-6 py-4 print:block">
+              <h2 className="text-xl font-bold text-slate-900">
+                Attendance Sheet — {activeSession.module?.name || `Session #${activeSession.id}`}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Date &amp; Time: {new Date().toLocaleDateString()} ({activeSession.day || "—"} · {activeSession.time || "—"}) · Teacher:{" "}
+                {activeSession.teacher?.name || "Faculty Member"}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-3 border-b border-slate-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 className="text-base font-semibold text-slate-900">
                   Live Student List ({liveStudents.length})
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="no-print text-xs text-slate-500">
                   Auto-updates every 3 seconds when students scan the QR code.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-                Live Sync
-              </span>
+              <div className="no-print flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                  Live Sync
+                </span>
+                <button
+                  type="button"
+                  disabled={liveStudents.length === 0}
+                  onClick={exportToCSV}
+                  className="cursor-pointer rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Export to Excel
+                </button>
+                <button
+                  type="button"
+                  disabled={liveStudents.length === 0}
+                  onClick={handleDownloadPdf}
+                  className="cursor-pointer rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Download PDF
+                </button>
+              </div>
             </div>
 
             {liveStudents.length === 0 ? (
@@ -494,7 +574,7 @@ function TeacherAttendanceContent() {
                       <th className="px-6 py-3.5">Student</th>
                       <th className="px-6 py-3.5">Mode</th>
                       <th className="px-6 py-3.5">Status</th>
-                      <th className="px-6 py-3.5 text-right">Manual Toggle</th>
+                      <th className="no-print px-6 py-3.5 text-right">Manual Toggle</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
@@ -520,7 +600,7 @@ function TeacherAttendanceContent() {
                               {student.status}
                             </span>
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-right">
+                          <td className="no-print whitespace-nowrap px-6 py-4 text-right">
                             <button
                               type="button"
                               role="switch"

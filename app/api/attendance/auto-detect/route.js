@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { sendNotification } from "@/lib/notifications";
 
 const DAY_NAMES = [
   "Sunday",
@@ -53,12 +54,13 @@ export async function POST() {
       }),
       prisma.user.findFirst({
         where: { role: "N1" },
-        select: { id: true },
+        select: { id: true, email: true },
         orderBy: { id: "asc" },
       }),
     ]);
 
-    const detectedAbsences = [];
+    const n1Email = n1User?.email || "n1@pui.edu";
+    let detectedCount = 0;
 
     for (const sess of todayPublished) {
       const startMinutes = parseStartTimeMinutes(sess.time);
@@ -70,60 +72,26 @@ export async function POST() {
         const moduleName = sess.module?.name || `Module #${sess.moduleId}`;
         const timeLabel = sess.time || "Scheduled Time";
 
-        await prisma.$transaction([
-          prisma.session.update({
-            where: { id: sess.id },
-            data: { status: "TEACHER_ABSENT" },
-          }),
-          ...(n1User
-            ? [
-                prisma.notification.create({
-                  data: {
-                    userId: n1User.id,
-                    title: "Teacher Absence Detected",
-                    message: `Alert: Teacher ${teacherName} missed the 15-minute roll call window for ${moduleName} at ${timeLabel}.`,
-                  },
-                }),
-              ]
-            : []),
-        ]);
-
-        detectedAbsences.push({
-          id: sess.id,
-          teacherName,
-          moduleName,
-          time: timeLabel,
-          day: sess.day,
-          roomCode: sess.room?.code || "TBA",
+        await prisma.session.update({
+          where: { id: sess.id },
+          data: { status: "TEACHER_ABSENT" },
         });
+
+        await sendNotification(
+          "TEACHER_ABSENT",
+          n1Email,
+          "RG-14 Alert: Teacher Absence Detected",
+          `${teacherName} missed the 15-minute roll call window for ${moduleName} (${timeLabel}).`
+        );
+
+        detectedCount += 1;
       }
     }
 
-    const todayAbsentSessions = await prisma.session.findMany({
-      where: {
-        status: "TEACHER_ABSENT",
-        day: { equals: todayName, mode: "insensitive" },
-      },
-      include: {
-        teacher: { select: { name: true } },
-        module: { select: { name: true } },
-        room: { select: { code: true } },
-      },
-      orderBy: { time: "asc" },
-    });
-
     return NextResponse.json(
       {
-        today: todayName,
-        detectedAbsences,
-        todayAbsentSessions: todayAbsentSessions.map((s) => ({
-          id: s.id,
-          teacherName: s.teacher?.name || "Unknown Teacher",
-          moduleName: s.module?.name || `Module #${s.moduleId}`,
-          time: s.time || "—",
-          day: s.day,
-          roomCode: s.room?.code || "TBA",
-        })),
+        success: true,
+        count: detectedCount,
       },
       { status: 200 }
     );

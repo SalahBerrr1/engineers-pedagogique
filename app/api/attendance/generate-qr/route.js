@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionAttendanceWindowState } from "@/lib/session-window";
+import { sendNotification } from "@/lib/notifications";
 
 function generateShortToken() {
   return crypto.randomBytes(4).toString("hex").slice(0, 6).toUpperCase();
@@ -77,7 +78,7 @@ export async function POST(request) {
         if (windowState.isToday) {
           const n1User = await prisma.user.findFirst({
             where: { role: "N1" },
-            select: { id: true },
+            select: { id: true, email: true },
             orderBy: { id: "asc" },
           });
           const teacherName = session.teacher?.name || "Unknown Teacher";
@@ -85,23 +86,18 @@ export async function POST(request) {
             session.module?.name || `Module #${session.moduleId}`;
           const timeLabel = session.time || "Scheduled Time";
 
-          await prisma.$transaction([
-            prisma.session.update({
-              where: { id: session.id },
-              data: { status: "TEACHER_ABSENT" },
-            }),
-            ...(n1User
-              ? [
-                  prisma.notification.create({
-                    data: {
-                      userId: n1User.id,
-                      title: "Teacher Absence Detected",
-                      message: `Alert: Teacher ${teacherName} missed the 15-minute roll call window for ${moduleName} at ${timeLabel}.`,
-                    },
-                  }),
-                ]
-              : []),
-          ]);
+          await prisma.session.update({
+            where: { id: session.id },
+            data: { status: "TEACHER_ABSENT" },
+          });
+          if (n1User?.email) {
+            await sendNotification(
+              "TEACHER_ABSENT",
+              n1User.email,
+              "Teacher Absence Detected",
+              `Alert: Teacher ${teacherName} missed the 15-minute roll call window for ${moduleName} at ${timeLabel}.`
+            );
+          }
         }
 
         return NextResponse.json(

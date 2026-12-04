@@ -464,10 +464,7 @@ export default function N1DashboardPage() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data) return;
-        const newlyDetected = Array.isArray(data.detectedAbsences)
-          ? data.detectedAbsences
-          : [];
-        if (newlyDetected.length > 0) {
+        if (Number(data.count) > 0) {
           loadSessionsData()
             .then((list) => {
               if (active) setSessions(list);

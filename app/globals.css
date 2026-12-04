@@ -24,15 +24,18 @@ body {
 }
 
 @media print {
-  /* Hide everything except the timetable */
+  /* Hide everything except the active export target (timetable or attendance) */
   body * {
     visibility: hidden;
   }
   #timetable-export,
-  #timetable-export * {
+  #timetable-export *,
+  #attendance-export,
+  #attendance-export * {
     visibility: visible;
   }
-  #timetable-export {
+  #timetable-export,
+  #attendance-export {
     position: absolute;
     left: 0;
     top: 0;

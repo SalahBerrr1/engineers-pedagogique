@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { sendNotification } from "@/lib/notifications";
 
 export async function PATCH(request, { params }) {
   try {
@@ -44,19 +45,16 @@ export async function PATCH(request, { params }) {
     });
 
     if (existing.student?.email) {
-      await prisma.emailOutbox.create({
-        data: {
-          to: existing.student.email,
-          subject:
-            status === "APPROVED"
-              ? "OFFICIAL: Academic Exclusion Approved by Rectorate"
-              : "Rectorate Decision: Exclusion Request Rejected",
-          body:
-            status === "APPROVED"
-              ? "Your exclusion has been officially approved by the Rectorate."
-              : "The Rectorate has reviewed and rejected the exclusion request. Please contact your Department Head.",
-        },
-      });
+      await sendNotification(
+        `EXCLUSION_${status}`,
+        existing.student.email,
+        status === "APPROVED"
+          ? "OFFICIAL: Academic Exclusion Approved by Rectorate"
+          : "Rectorate Decision: Exclusion Request Rejected",
+        status === "APPROVED"
+          ? "Your exclusion has been officially approved by the Rectorate."
+          : "The Rectorate has reviewed and rejected the exclusion request. Please contact your Department Head."
+      );
     }
 
     return NextResponse.json(updated, { status: 200 });

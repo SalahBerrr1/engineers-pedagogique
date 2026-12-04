@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getRemainingWorkingDaysInfo } from "@/lib/justification";
 import { autoCloseAllExpiredOpenSessions } from "@/lib/attendance";
+import { sendNotification } from "@/lib/notifications";
 
 export async function GET(request) {
   try {
@@ -66,13 +67,12 @@ export async function GET(request) {
         where: { to: student.email, subject: warningSubject },
       });
       if (!existingWarning) {
-        await prisma.emailOutbox.create({
-          data: {
-            to: student.email,
-            subject: warningSubject,
-            body: "Warning: You have reached 5 absences. One more will trigger an exclusion request.",
-          },
-        });
+        await sendNotification(
+          "ABSENCE_WARNING",
+          student.email,
+          warningSubject,
+          "Warning: You have reached 5 absences. One more will trigger an exclusion request."
+        );
       }
     }
 
@@ -82,13 +82,12 @@ export async function GET(request) {
         where: { to: student.email, subject: urgentSubject },
       });
       if (!existingUrgent) {
-        await prisma.emailOutbox.create({
-          data: {
-            to: student.email,
-            subject: urgentSubject,
-            body: `URGENT: You have reached ${absenceLimit} absences. An exclusion request has been sent to the Rectorate.`,
-          },
-        });
+        await sendNotification(
+          "EXCLUSION_ESCALATED",
+          student.email,
+          urgentSubject,
+          `URGENT: You have reached ${absenceLimit} absences. An exclusion request has been sent to the Rectorate.`
+        );
       }
 
       const existingExclusion = await prisma.exclusionRequest.findFirst({
