@@ -19,7 +19,20 @@ enum RoomStatus {
   MAINTENANCE
 }
 
+enum RoomType {
+  AMPHI
+  SMALL
+  LAB
+}
+
+enum SessionType {
+  CM
+  TD
+  TP
+}
+
 enum SessionStatus {
+  UNASSIGNED
   DRAFT
   PUBLISHED
 }
@@ -54,61 +67,112 @@ enum StatutPresence {
 }
 
 model User {
-  id          Int          @id @default(autoincrement())
-  name        String
-  email       String       @unique
-  password    String
-  role        Role         @default(STUDENT)
-  groupId     Int?
-  group       Group?       @relation(fields: [groupId], references: [id])
-  sessions    Session[]    @relation("TeacherSessions")
-  attendances Attendance[] @relation("StudentAttendances")
+  id                  Int                  @id @default(autoincrement())
+  name                String
+  email               String               @unique
+  password            String
+  role                Role                 @default(STUDENT)
+  groupId             Int?
+  group               Group?               @relation(fields: [groupId], references: [id])
+  sessions            Session[]            @relation("TeacherSessions")
+  attendances         Attendance[]         @relation("StudentAttendances")
+  teachingAssignments TeachingAssignment[]
+  groupAssignments    GroupAssignment[]
 }
 
 model Group {
-  id        Int       @id @default(autoincrement())
-  name      String    @unique
-  specialty String
-  level     String
-  users     User[]
-  sessions  Session[]
+  id               Int               @id @default(autoincrement())
+  name             String            @unique
+  year             Int               @default(1)
+  specialty        String            @default("CS")
+  level            String            @default("L1")
+  size             Int               @default(30)
+  users            User[]
+  sessions         Session[]
+  groupAssignments GroupAssignment[]
 }
 
 model Room {
   id       Int        @id @default(autoincrement())
   code     String     @unique
-  capacity Int
+  capacity Int        @default(30)
+  type     RoomType   @default(SMALL)
   status   RoomStatus @default(AVAILABLE)
   sessions Session[]
 }
 
 model Module {
-  id               Int        @id @default(autoincrement())
-  name             String     @unique
-  level            String
-  absenceThreshold Int        @default(3)
-  code             String?    @unique
-  intitule         String?
-  departement      String?
-  sessions         Session[]
-  resources        Resource[]
-  seances          Seance[]
+  id                  Int                  @id @default(autoincrement())
+  name                String               @unique
+  year                Int                  @default(1)
+  specialty           String               @default("CS")
+  level               String               @default("L1")
+  absenceThreshold    Int                  @default(3)
+  requiredCm          Int                  @default(1)
+  requiredTd          Int                  @default(1)
+  requiredTp          Int                  @default(1)
+  code                String?              @unique
+  intitule            String?
+  departement         String?
+  sessions            Session[]
+  resources           Resource[]
+  seances             Seance[]
+  teachingAssignments TeachingAssignment[]
+  groupAssignments    GroupAssignment[]
+}
+
+model TeachingAssignment {
+  id        Int         @id @default(autoincrement())
+  teacherId Int
+  moduleId  Int
+  type      SessionType
+  teacher   User        @relation(fields: [teacherId], references: [id])
+  module    Module      @relation(fields: [moduleId], references: [id])
+
+  @@unique([teacherId, moduleId, type])
+}
+
+model GroupAssignment {
+  id        Int         @id @default(autoincrement())
+  moduleId  Int
+  type      SessionType
+  groupId   Int
+  teacherId Int
+  module    Module      @relation(fields: [moduleId], references: [id])
+  group     Group       @relation(fields: [groupId], references: [id])
+  teacher   User        @relation(fields: [teacherId], references: [id])
+
+  @@unique([moduleId, type, groupId])
 }
 
 model Session {
-  id          Int           @id @default(autoincrement())
-  moduleId    Int
-  groupId     Int
-  teacherId   Int
-  roomId      Int
-  day         String
-  time        String
-  status      SessionStatus @default(DRAFT)
-  module      Module        @relation(fields: [moduleId], references: [id])
-  group       Group         @relation(fields: [groupId], references: [id])
-  teacher     User          @relation("TeacherSessions", fields: [teacherId], references: [id])
-  room        Room          @relation(fields: [roomId], references: [id])
-  attendances Attendance[]
+  id           Int           @id @default(autoincrement())
+  moduleId     Int
+  groupId      Int?
+  teacherId    Int
+  roomId       Int?
+  type         SessionType   @default(CM)
+  academicYear String        @default("2025-2026")
+  semester     String        @default("S1")
+  day          String?
+  time         String?
+  status       SessionStatus @default(DRAFT)
+  module       Module        @relation(fields: [moduleId], references: [id])
+  group        Group?        @relation(fields: [groupId], references: [id])
+  teacher      User          @relation("TeacherSessions", fields: [teacherId], references: [id])
+  room         Room?         @relation(fields: [roomId], references: [id])
+  attendances  Attendance[]
+}
+
+model TimetableConfig {
+  id           Int      @id @default(autoincrement())
+  department   String   @default("Computer Science")
+  academicYear String   @default("2025-2026")
+  semester     String   @default("S1")
+  workingDays  String[] @default(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"])
+  startTime    String   @default("08:00")
+  endTime      String   @default("17:00")
+  updatedAt    DateTime @updatedAt
 }
 
 model Attendance {

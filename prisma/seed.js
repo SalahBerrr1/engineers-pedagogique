@@ -5,30 +5,34 @@ const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("Seeding PUI Pédagogie database...");
+  console.log("Seeding PUI Pédagogie university data...");
 
-  // 1. Groups (2 Groups: Group A and Group B)
-  const groupA = await prisma.group.upsert({
-    where: { name: "Group A" },
-    update: {},
-    create: {
-      name: "Group A",
-      specialty: "Computer Engineering",
-      level: "L3",
-    },
+  // 1. Groups across 2 Years (1, 2) and 2 Specialties (CS, Math)
+  const csY1G1 = await prisma.group.upsert({
+    where: { name: "CS-Y1-G1" },
+    update: { year: 1, specialty: "CS", level: "Y1", size: 30 },
+    create: { name: "CS-Y1-G1", year: 1, specialty: "CS", level: "Y1", size: 30 },
   });
 
-  const groupB = await prisma.group.upsert({
-    where: { name: "Group B" },
-    update: {},
-    create: {
-      name: "Group B",
-      specialty: "Data & AI Engineering",
-      level: "L3",
-    },
+  const csY1G2 = await prisma.group.upsert({
+    where: { name: "CS-Y1-G2" },
+    update: { year: 1, specialty: "CS", level: "Y1", size: 28 },
+    create: { name: "CS-Y1-G2", year: 1, specialty: "CS", level: "Y1", size: 28 },
   });
 
-  // 2. N1 (Department Head) & Teacher
+  const csY2G1 = await prisma.group.upsert({
+    where: { name: "CS-Y2-G1" },
+    update: { year: 2, specialty: "CS", level: "Y2", size: 25 },
+    create: { name: "CS-Y2-G1", year: 2, specialty: "CS", level: "Y2", size: 25 },
+  });
+
+  const mathY1G1 = await prisma.group.upsert({
+    where: { name: "Math-Y1-G1" },
+    update: { year: 1, specialty: "Math", level: "Y1", size: 25 },
+    create: { name: "Math-Y1-G1", year: 1, specialty: "Math", level: "Y1", size: 25 },
+  });
+
+  // 2. Users (N1 + 2 Teachers + Students)
   const n1User = await prisma.user.upsert({
     where: { email: "n1@pui.edu" },
     update: {},
@@ -40,7 +44,7 @@ async function main() {
     },
   });
 
-  const teacherUser = await prisma.user.upsert({
+  const teacher1 = await prisma.user.upsert({
     where: { email: "teacher@pui.edu" },
     update: {},
     create: {
@@ -51,185 +55,151 @@ async function main() {
     },
   });
 
-  // 3. Students (5 per group = 10 total)
-  const groupAStudents = [
-    { name: "Amina El Fassi", email: "student@pui.edu" },
-    { name: "Omar Benjelloun", email: "student.a2@pui.edu" },
-    { name: "Lina Chraibi", email: "student.a3@pui.edu" },
-    { name: "Mehdi Berrada", email: "student.a4@pui.edu" },
-    { name: "Sara Ouazzani", email: "student.a5@pui.edu" },
-  ];
-
-  for (const s of groupAStudents) {
-    await prisma.user.upsert({
-      where: { email: s.email },
-      update: { groupId: groupA.id },
-      create: {
-        name: s.name,
-        email: s.email,
-        password: "password123",
-        role: "STUDENT",
-        groupId: groupA.id,
-      },
-    });
-  }
-
-  const groupBStudents = [
-    { name: "Yassine Tazi", email: "student.b1@pui.edu" },
-    { name: "Salma Idrissi", email: "student.b2@pui.edu" },
-    { name: "Hamza Alami", email: "student.b3@pui.edu" },
-    { name: "Kenza Fassi", email: "student.b4@pui.edu" },
-    { name: "Adam Zniber", email: "student.b5@pui.edu" },
-  ];
-
-  for (const s of groupBStudents) {
-    await prisma.user.upsert({
-      where: { email: s.email },
-      update: { groupId: groupB.id },
-      create: {
-        name: s.name,
-        email: s.email,
-        password: "password123",
-        role: "STUDENT",
-        groupId: groupB.id,
-      },
-    });
-  }
-
-  // 4. Rooms (3 Rooms, Room A2 MUST be MAINTENANCE)
-  const roomA1 = await prisma.room.upsert({
-    where: { code: "A1" },
-    update: { status: "AVAILABLE" },
-    create: {
-      code: "A1",
-      capacity: 60,
-      status: "AVAILABLE",
-    },
-  });
-
-  const roomA2 = await prisma.room.upsert({
-    where: { code: "A2" },
-    update: { status: "MAINTENANCE" },
-    create: {
-      code: "A2",
-      capacity: 40,
-      status: "MAINTENANCE",
-    },
-  });
-
-  const roomB1 = await prisma.room.upsert({
-    where: { code: "B1" },
-    update: { status: "AVAILABLE" },
-    create: {
-      code: "B1",
-      capacity: 30,
-      status: "AVAILABLE",
-    },
-  });
-
-  // 5. Modules (3 Modules)
-  const modDistributed = await prisma.module.upsert({
-    where: { name: "Distributed Systems" },
+  const teacher2 = await prisma.user.upsert({
+    where: { email: "teacher2@pui.edu" },
     update: {},
     create: {
-      name: "Distributed Systems",
-      level: "L3",
+      name: "Dr. Amine Alami",
+      email: "teacher2@pui.edu",
+      password: "password123",
+      role: "TEACHER",
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { email: "student@pui.edu" },
+    update: { groupId: csY1G1.id },
+    create: {
+      name: "Amina El Fassi",
+      email: "student@pui.edu",
+      password: "password123",
+      role: "STUDENT",
+      groupId: csY1G1.id,
+    },
+  });
+
+  // 3. Rooms: Amphi A (AMPHI, 200), Salle 1 (SMALL, 30), Lab 1 (LAB, 25)
+  const amphiA = await prisma.room.upsert({
+    where: { code: "Amphi A" },
+    update: { capacity: 200, type: "AMPHI", status: "AVAILABLE" },
+    create: { code: "Amphi A", capacity: 200, type: "AMPHI", status: "AVAILABLE" },
+  });
+
+  const salle1 = await prisma.room.upsert({
+    where: { code: "Salle 1" },
+    update: { capacity: 30, type: "SMALL", status: "AVAILABLE" },
+    create: { code: "Salle 1", capacity: 30, type: "SMALL", status: "AVAILABLE" },
+  });
+
+  const lab1 = await prisma.room.upsert({
+    where: { code: "Lab 1" },
+    update: { capacity: 25, type: "LAB", status: "AVAILABLE" },
+    create: { code: "Lab 1", capacity: 25, type: "LAB", status: "AVAILABLE" },
+  });
+
+  // 4. Modules across Years (1, 2) and Specialties (CS, Math)
+  const modAlgo = await prisma.module.upsert({
+    where: { name: "Algorithms & Data Structures" },
+    update: { year: 1, specialty: "CS", level: "Y1" },
+    create: {
+      name: "Algorithms & Data Structures",
+      year: 1,
+      specialty: "CS",
+      level: "Y1",
       absenceThreshold: 3,
-      code: "INF-301",
-      intitule: "Distributed Systems",
-      departement: "Computer Science",
     },
   });
 
-  const modAlgebra = await prisma.module.upsert({
-    where: { name: "Linear Algebra II" },
-    update: {},
+  const modOS = await prisma.module.upsert({
+    where: { name: "Operating Systems" },
+    update: { year: 2, specialty: "CS", level: "Y2" },
     create: {
-      name: "Linear Algebra II",
-      level: "L3",
+      name: "Operating Systems",
+      year: 2,
+      specialty: "CS",
+      level: "Y2",
+      absenceThreshold: 3,
+    },
+  });
+
+  const modMath = await prisma.module.upsert({
+    where: { name: "Linear Algebra I" },
+    update: { year: 1, specialty: "Math", level: "Y1" },
+    create: {
+      name: "Linear Algebra I",
+      year: 1,
+      specialty: "Math",
+      level: "Y1",
       absenceThreshold: 4,
-      code: "MAT-202",
-      intitule: "Linear Algebra II",
-      departement: "Mathematics",
     },
   });
 
-  const modDatabase = await prisma.module.upsert({
-    where: { name: "Database Engineering" },
+  // 5. Teaching Assignments (CM) & Group Assignments (TD/TP)
+  await prisma.teachingAssignment.upsert({
+    where: {
+      teacherId_moduleId_type: {
+        teacherId: teacher1.id,
+        moduleId: modAlgo.id,
+        type: "CM",
+      },
+    },
     update: {},
-    create: {
-      name: "Database Engineering",
-      level: "L3",
-      absenceThreshold: 3,
-      code: "INF-304",
-      intitule: "Database Engineering",
-      departement: "Computer Science",
-    },
+    create: { teacherId: teacher1.id, moduleId: modAlgo.id, type: "CM" },
   });
 
-  // 6. Sample Sessions & Resources (only if none exist yet)
-  const existingSessions = await prisma.session.count();
-  if (existingSessions === 0) {
-    await prisma.session.createMany({
-      data: [
-        {
-          moduleId: modDistributed.id,
-          groupId: groupA.id,
-          teacherId: teacherUser.id,
-          roomId: roomA1.id,
-          day: "Monday",
-          time: "08:30 - 10:00",
-          status: "PUBLISHED",
-        },
-        {
-          moduleId: modAlgebra.id,
-          groupId: groupB.id,
-          teacherId: teacherUser.id,
-          roomId: roomB1.id,
-          day: "Tuesday",
-          time: "10:15 - 11:45",
-          status: "DRAFT",
-        },
-      ],
-    });
-  }
+  await prisma.teachingAssignment.upsert({
+    where: {
+      teacherId_moduleId_type: {
+        teacherId: teacher2.id,
+        moduleId: modOS.id,
+        type: "CM",
+      },
+    },
+    update: {},
+    create: { teacherId: teacher2.id, moduleId: modOS.id, type: "CM" },
+  });
 
-  const existingResources = await prisma.resource.count();
-  if (existingResources === 0) {
-    await prisma.resource.createMany({
-      data: [
-        {
-          moduleId: modAlgebra.id,
-          title: "Math_Course.pdf",
-          fileUrl: "/resources/Math_Course.pdf",
-          version: "1.0",
+  await prisma.teachingAssignment.upsert({
+    where: {
+      teacherId_moduleId_type: {
+        teacherId: teacher1.id,
+        moduleId: modMath.id,
+        type: "CM",
+      },
+    },
+    update: {},
+    create: { teacherId: teacher1.id, moduleId: modMath.id, type: "CM" },
+  });
+
+  const groupAssignmentsData = [
+    { moduleId: modAlgo.id, type: "TD", groupId: csY1G1.id, teacherId: teacher1.id },
+    { moduleId: modAlgo.id, type: "TD", groupId: csY1G2.id, teacherId: teacher2.id },
+    { moduleId: modAlgo.id, type: "TP", groupId: csY1G1.id, teacherId: teacher1.id },
+    { moduleId: modAlgo.id, type: "TP", groupId: csY1G2.id, teacherId: teacher2.id },
+    { moduleId: modOS.id, type: "TD", groupId: csY2G1.id, teacherId: teacher2.id },
+    { moduleId: modMath.id, type: "TD", groupId: mathY1G1.id, teacherId: teacher1.id },
+  ];
+
+  for (const ga of groupAssignmentsData) {
+    await prisma.groupAssignment.upsert({
+      where: {
+        moduleId_type_groupId: {
+          moduleId: ga.moduleId,
+          type: ga.type,
+          groupId: ga.groupId,
         },
-        {
-          moduleId: modDistributed.id,
-          title: "Distributed_Systems_TD.pdf",
-          fileUrl: "/resources/Distributed_Systems_TD.pdf",
-          version: "1.2",
-        },
-        {
-          moduleId: modDatabase.id,
-          title: "Database_TP_Guide.pdf",
-          fileUrl: "/resources/Database_TP_Guide.pdf",
-          version: "1.0",
-        },
-      ],
+      },
+      update: { teacherId: ga.teacherId },
+      create: ga,
     });
   }
 
   console.log("Seed completed:", {
     n1: n1User.email,
-    teacher: teacherUser.email,
-    groups: [groupA.name, groupB.name],
-    rooms: [
-      `${roomA1.code} (${roomA1.status})`,
-      `${roomA2.code} (${roomA2.status})`,
-      `${roomB1.code} (${roomB1.status})`,
-    ],
-    modules: [modDistributed.name, modAlgebra.name, modDatabase.name],
+    teachers: [teacher1.email, teacher2.email],
+    groups: [csY1G1.name, csY1G2.name, csY2G1.name, mathY1G1.name],
+    rooms: [amphiA.code, salle1.code, lab1.code],
+    modules: [modAlgo.name, modOS.name, modMath.name],
   });
 }
 
