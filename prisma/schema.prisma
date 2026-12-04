@@ -13,6 +13,7 @@ enum Role {
   N1
   N2
   N3
+  DEAN
 }
 
 enum RoomStatus {
@@ -86,6 +87,7 @@ model User {
   exclusionRequests   ExclusionRequest[]   @relation("StudentExclusions")
   decidedExclusions   ExclusionRequest[]   @relation("DecidedExclusions")
   wishes              Wish[]
+  attributedRooms     RoomAttribution[]    @relation("AttributedRooms")
 }
 
 model Group {
@@ -101,12 +103,26 @@ model Group {
 }
 
 model Room {
-  id       Int        @id @default(autoincrement())
-  code     String     @unique
-  capacity Int        @default(30)
-  type     RoomType   @default(SMALL)
-  status   RoomStatus @default(AVAILABLE)
-  sessions Session[]
+  id           Int               @id @default(autoincrement())
+  code         String            @unique
+  capacity     Int               @default(30)
+  type         RoomType          @default(SMALL)
+  status       RoomStatus        @default(AVAILABLE)
+  sessions     Session[]
+  attributions RoomAttribution[]
+}
+
+model RoomAttribution {
+  id             Int      @id @default(autoincrement())
+  roomId         Int
+  departmentId   String
+  semester       String   @default("S1")
+  attributedById Int?
+  createdAt      DateTime @default(now())
+  room           Room     @relation(fields: [roomId], references: [id])
+  attributedBy   User?    @relation("AttributedRooms", fields: [attributedById], references: [id])
+
+  @@unique([roomId, departmentId, semester])
 }
 
 model Module {

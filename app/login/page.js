@@ -9,20 +9,21 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setError("");
-
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail || !password) {
-      setError("Please enter both email and password.");
-      return;
-    }
-
+  const completeLogin = (rawEmail) => {
+    const normalizedEmail = rawEmail.trim().toLowerCase();
     let role = null;
     let redirectPath = "";
 
-    if (normalizedEmail.includes("n1")) {
+    if (normalizedEmail.includes("dean") || normalizedEmail.includes("n2")) {
+      role = "N2";
+      redirectPath = "/dashboard/dean";
+    } else if (
+      normalizedEmail.includes("n3") ||
+      normalizedEmail.includes("rectorate")
+    ) {
+      role = "N3";
+      redirectPath = "/dashboard/rectorate";
+    } else if (normalizedEmail.includes("n1")) {
       role = "N1";
       redirectPath = "/dashboard/n1";
     } else if (normalizedEmail.includes("teacher")) {
@@ -35,22 +36,41 @@ export default function LoginPage() {
 
     if (!role) {
       setError(
-        "Unrecognized role. Use an email containing 'n1', 'teacher', or 'student'."
+        "Unrecognized role. Use an email containing 'n1', 'n2'/'dean', 'n3', 'teacher', or 'student'."
       );
       return;
     }
 
-    localStorage.setItem("pui_token", `mock-jwt-token-${role.toLowerCase()}-${Date.now()}`);
+    localStorage.setItem(
+      "pui_token",
+      `mock-jwt-token-${role.toLowerCase()}-${Date.now()}`
+    );
     localStorage.setItem("pui_role", role);
     localStorage.setItem("pui_email", normalizedEmail);
 
     router.push(redirectPath);
   };
 
-  const fillDemoAccount = (demoEmail) => {
-    setEmail(demoEmail);
-    setPassword("demo1234");
+  const handleSubmit = (e) => {
+    e.preventDefault();
     setError("");
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !password) {
+      setError("Please enter both email and password.");
+      return;
+    }
+
+    completeLogin(normalizedEmail);
+  };
+
+  const fillDemoAccount = (demoEmail, autoLogin = false) => {
+    setEmail(demoEmail);
+    setPassword("password123");
+    setError("");
+    if (autoLogin) {
+      completeLogin(demoEmail);
+    }
   };
 
   return (
@@ -160,6 +180,22 @@ export default function LoginPage() {
                 className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
               >
                 Student
+              </button>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => fillDemoAccount("dean@pui.edu", true)}
+                className="cursor-pointer rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-2 text-xs font-semibold text-amber-800 transition hover:border-amber-300 hover:bg-amber-100"
+              >
+                Dean (N2)
+              </button>
+              <button
+                type="button"
+                onClick={() => fillDemoAccount("n3@pui.edu", true)}
+                className="cursor-pointer rounded-lg border border-purple-200 bg-purple-50/70 px-2.5 py-2 text-xs font-semibold text-purple-800 transition hover:border-purple-300 hover:bg-purple-100"
+              >
+                Rectorate (N3)
               </button>
             </div>
           </div>

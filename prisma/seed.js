@@ -32,7 +32,7 @@ async function main() {
     create: { name: "Math-Y1-G1", year: 1, specialty: "Math", level: "Y1", size: 25 },
   });
 
-  // 2. Users (N1 + 2 Teachers + Students)
+  // 2. Users (N1 + Dean N2 + Rectorate N3 + 2 Teachers + Students)
   const n1User = await prisma.user.upsert({
     where: { email: "n1@pui.edu" },
     update: {},
@@ -41,6 +41,28 @@ async function main() {
       email: "n1@pui.edu",
       password: "password123",
       role: "N1",
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { email: "dean@pui.edu" },
+    update: {},
+    create: {
+      name: "Dean of Faculty",
+      email: "dean@pui.edu",
+      password: "password123",
+      role: "N2",
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { email: "n3@pui.edu" },
+    update: {},
+    create: {
+      name: "Rectorate Admin",
+      email: "n3@pui.edu",
+      password: "password123",
+      role: "N3",
     },
   });
 
