@@ -43,7 +43,6 @@ export default function N1DashboardPage() {
   const [teachers, setTeachers] = useState([]);
   const [teachingAssignments, setTeachingAssignments] = useState([]);
   const [groupAssignments, setGroupAssignments] = useState([]);
-  const [resourceTree, setResourceTree] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [selectedYear, setSelectedYear] = useState(1);
@@ -96,11 +95,6 @@ export default function N1DashboardPage() {
   const [isClearing, setIsClearing] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [viewMode, setViewMode] = useState("calendar");
-  const [justifications, setJustifications] = useState([]);
-  const [loadingJustifications, setLoadingJustifications] = useState(false);
-  const [rejectModalItem, setRejectModalItem] = useState(null);
-  const [rejectReason, setRejectReason] = useState("");
-  const [processingJustificationId, setProcessingJustificationId] = useState(null);
 
   const filteredModules = useMemo(
     () =>
@@ -250,8 +244,6 @@ export default function N1DashboardPage() {
       fetchJson("/api/teachers"),
       fetchJson("/api/assignments"),
       fetchJson("/api/config"),
-      fetchJson("/api/resources?role=N1"),
-      fetchJson("/api/justifications?status=PENDING"),
     ])
       .then(
         ([
@@ -262,8 +254,6 @@ export default function N1DashboardPage() {
           teacherList,
           assignmentData,
           configData,
-          resourceData,
-          justificationList,
         ]) => {
           if (!active) return;
           const profileDept =
@@ -288,8 +278,6 @@ export default function N1DashboardPage() {
           setTeachers(Array.isArray(teacherList) ? teacherList : []);
           setTeachingAssignments(assignmentData.teachingAssignments || []);
           setGroupAssignments(assignmentData.groupAssignments || []);
-          setResourceTree(resourceData?.groupedByModule || []);
-          setJustifications(Array.isArray(justificationList) ? justificationList : []);
 
           if (Array.isArray(moduleList) && moduleList.length > 0) {
             setModuleId(String(moduleList[0].id));
@@ -323,59 +311,6 @@ export default function N1DashboardPage() {
       active = false;
     };
   }, [loadSessionsData]);
-
-  const fetchPendingJustifications = useCallback(async () => {
-    setLoadingJustifications(true);
-    try {
-      const updated = await fetchJson("/api/justifications?status=PENDING");
-      setJustifications(Array.isArray(updated) ? updated : []);
-    } catch (err) {
-      toast.error(err.message || "Failed to load pending justifications.");
-    } finally {
-      setLoadingJustifications(false);
-    }
-  }, []);
-
-  const handleJustificationDecision = async (id, decision, reasonInput = "") => {
-    const reason = reasonInput.trim();
-    if (decision === "REJECTED" && !reason) {
-      toast.error("Please provide a reason before rejecting.");
-      return;
-    }
-
-    setProcessingJustificationId(id);
-    try {
-      const email = localStorage.getItem("pui_email") || "n1@pui.edu";
-      const res = await fetch(`/api/justifications/${id}/decision`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-role": "N1",
-          "x-user-email": email,
-        },
-        body: JSON.stringify({
-          decision,
-          reason: decision === "REJECTED" ? reason : null,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to update justification.");
-      }
-      toast.success(
-        decision === "ACCEPTED"
-          ? "Justification accepted and student notified."
-          : "Justification rejected and student notified."
-      );
-      setRejectModalItem(null);
-      setRejectReason("");
-      await fetchPendingJustifications();
-    } catch (err) {
-      toast.error(err.message || "Action failed.");
-    } finally {
-      setProcessingJustificationId(null);
-    }
-  };
 
   const handleSaveConfig = async (e) => {
     e.preventDefault();
@@ -1277,36 +1212,6 @@ export default function N1DashboardPage() {
           >
             Teaching Assignments
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("resources")}
-            className={`cursor-pointer border-b-2 px-4 py-4 text-sm font-semibold transition ${
-              activeTab === "resources"
-                ? "border-blue-600 text-blue-600"
-                : "border-transparent text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            Resources Oversight
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("justifications");
-              fetchPendingJustifications();
-            }}
-            className={`inline-flex cursor-pointer items-center gap-2 border-b-2 px-4 py-4 text-sm font-semibold transition ${
-              activeTab === "justifications"
-                ? "border-blue-600 text-blue-600"
-                : "border-transparent text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            Justifications
-            {justifications.length > 0 && (
-              <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
-                {justifications.length}
-              </span>
-            )}
-          </button>
         </div>
 
         <div className="p-6">
@@ -1963,280 +1868,6 @@ export default function N1DashboardPage() {
                   </div>
                 </div>
               </div>
-            </div>
-          )}
-
-          {activeTab === "resources" && (
-            <div id="resources" className="space-y-5">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-lg font-semibold text-slate-900">
-                    Resources Oversight
-                  </h2>
-                  <p className="text-xs font-medium text-slate-500">
-                    Read-only access (◎) per university policy.
-                  </p>
-                </div>
-                <span className="inline-flex w-fit items-center rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                  Read-Only Audit View
-                </span>
-              </div>
-
-              {resourceTree.length === 0 ? (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500">
-                  No pedagogical resources uploaded yet.
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {resourceTree.map((modGroup) => (
-                    <div
-                      key={modGroup.moduleId}
-                      className="overflow-hidden rounded-xl border border-slate-200 bg-white"
-                    >
-                      <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3">
-                        <span className="text-sm font-bold text-slate-900">
-                          {modGroup.moduleName}
-                        </span>
-                        <span className="text-xs font-medium text-slate-500">
-                          {modGroup.resources.length} version(s)
-                        </span>
-                      </div>
-                      <div className="divide-y divide-slate-100">
-                        {modGroup.resources.map((resItem) => (
-                          <div
-                            key={resItem.id}
-                            className="flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
-                          >
-                            <div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-semibold text-slate-800">
-                                  {resItem.title}
-                                </span>
-                                <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
-                                  v{resItem.version}
-                                </span>
-                                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
-                                  {resItem.type}
-                                </span>
-                              </div>
-                              <p className="mt-0.5 text-xs text-slate-500">
-                                Uploaded by {resItem.uploadedBy?.name || "Faculty"} ·{" "}
-                                {resItem.fileName} ·{" "}
-                                {new Date(resItem.createdAt).toLocaleString()}
-                              </p>
-                            </div>
-                            <a
-                              href={`/api/resources/${resItem.id}/download?role=N1`}
-                              className="inline-flex w-fit items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
-                            >
-                              Inspect File
-                            </a>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {activeTab === "justifications" && (
-            <div className="space-y-4">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-lg font-semibold text-slate-900">
-                    Pending Absence Justifications
-                  </h2>
-                  <p className="text-sm text-slate-500">
-                    Review student absence justifications, inspect uploaded documents, and accept or reject with a reason.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={fetchPendingJustifications}
-                  className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                >
-                  Refresh Pending
-                </button>
-              </div>
-
-              {loadingJustifications ? (
-                <div className="flex items-center justify-center gap-3 py-10 text-sm text-slate-500">
-                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
-                  Loading pending justifications...
-                </div>
-              ) : justifications.length === 0 ? (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-6 text-center text-sm font-medium text-emerald-800">
-                  All caught up! No pending absence justifications to review.
-                </div>
-              ) : (
-                <div className="overflow-x-auto rounded-xl border border-slate-200">
-                  <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      <tr>
-                        <th className="px-4 py-3">Student</th>
-                        <th className="px-4 py-3">Module &amp; Absence Date</th>
-                        <th className="px-4 py-3">Student Comment</th>
-                        <th className="px-4 py-3">Document</th>
-                        <th className="px-4 py-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 bg-white">
-                      {justifications.map((item) => {
-                        const student = item.attendanceRecord?.student;
-                        const mod =
-                          item.attendanceRecord?.attendanceSession?.session
-                            ?.module;
-                        const absenceDate = item.attendanceRecord?.scannedAt;
-
-                        return (
-                          <tr key={item.id} className="hover:bg-slate-50/70">
-                            <td className="px-4 py-3.5">
-                              <div className="font-semibold text-slate-900">
-                                {student?.name || "Student"}
-                              </div>
-                              <div className="text-xs text-slate-500">
-                                ID: #{student?.id ?? "—"}
-                                {student?.email ? ` · ${student.email}` : ""}
-                              </div>
-                            </td>
-                            <td className="px-4 py-3.5">
-                              <div className="font-medium text-slate-800">
-                                {mod?.name || "—"}
-                              </div>
-                              <div className="text-xs text-slate-500">
-                                {absenceDate
-                                  ? new Date(absenceDate).toLocaleDateString()
-                                  : "—"}
-                              </div>
-                            </td>
-                            <td className="max-w-xs px-4 py-3.5 text-sm text-slate-700">
-                              {item.comment ? (
-                                item.comment
-                              ) : (
-                                <span className="text-xs italic text-slate-400">
-                                  No comment provided
-                                </span>
-                              )}
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-3.5">
-                              {item.fileUrl ? (
-                                <a
-                                  href={`/api/justifications/${item.id}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
-                                >
-                                  View {item.fileName || "File"}
-                                </a>
-                              ) : (
-                                <span className="text-xs text-slate-400">
-                                  No file uploaded
-                                </span>
-                              )}
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-3.5 text-right">
-                              <div className="inline-flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  disabled={processingJustificationId === item.id}
-                                  onClick={() =>
-                                    handleJustificationDecision(
-                                      item.id,
-                                      "ACCEPTED"
-                                    )
-                                  }
-                                  className="cursor-pointer rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
-                                >
-                                  Accept
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={processingJustificationId === item.id}
-                                  onClick={() => {
-                                    setRejectModalItem(item);
-                                    setRejectReason("");
-                                  }}
-                                  className="cursor-pointer rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-50"
-                                >
-                                  Reject
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {rejectModalItem && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-                  <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-                    <h3 className="text-lg font-bold text-slate-900">
-                      Reject Justification
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Provide a mandatory reason for rejecting{" "}
-                      <span className="font-semibold text-slate-800">
-                        {rejectModalItem.attendanceRecord?.student?.name ||
-                          "this student"}
-                      </span>
-                      &apos;s justification.
-                    </p>
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        handleJustificationDecision(
-                          rejectModalItem.id,
-                          "REJECTED",
-                          rejectReason
-                        );
-                      }}
-                      className="mt-4 space-y-4"
-                    >
-                      <div>
-                        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
-                          Rejection Reason *
-                        </label>
-                        <textarea
-                          required
-                          rows={3}
-                          placeholder="e.g., Unreadable document or missing official stamp"
-                          value={rejectReason}
-                          onChange={(e) => setRejectReason(e.target.value)}
-                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20"
-                        />
-                      </div>
-                      <div className="flex justify-end gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setRejectModalItem(null);
-                            setRejectReason("");
-                          }}
-                          className="cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          disabled={
-                            processingJustificationId === rejectModalItem.id
-                          }
-                          className="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-50"
-                        >
-                          {processingJustificationId === rejectModalItem.id
-                            ? "Submitting..."
-                            : "Confirm Rejection"}
-                        </button>
-                      </div>
-                    </form>
-                  </div>
-                </div>
-              )}
             </div>
           )}
         </div>
