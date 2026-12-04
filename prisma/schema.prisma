@@ -417,3 +417,16 @@ model DemoClock {
   time      String?
   updatedAt DateTime @updatedAt
 }
+
+model UniversityCalendar {
+  id           Int      @id @default(autoincrement())
+  academicYear String   @default("2025-2026")
+  s1Start      String   @default("2025-09-15")
+  s1End        String   @default("2026-01-20")
+  s2Start      String   @default("2026-02-01")
+  s2End        String   @default("2026-06-15")
+  ramadanStart String   @default("2026-02-18")
+  ramadanEnd   String   @default("2026-03-20")
+  holidays     Json     @default("[]")
+  updatedAt    DateTime @updatedAt
+}
