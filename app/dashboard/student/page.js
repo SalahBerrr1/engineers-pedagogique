@@ -30,11 +30,51 @@ const STATUS_STYLES = {
   PUBLISHED: "bg-emerald-50 text-emerald-700 border-emerald-200",
   Validated: "bg-emerald-50 text-emerald-700 border-emerald-200",
   Pending: "bg-amber-50 text-amber-700 border-amber-200",
+  Unjustified: "bg-slate-100 text-slate-700 border-slate-200",
+  PENDING: "bg-amber-50 text-amber-700 border-amber-200",
+  ACCEPTED: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  REJECTED: "bg-red-50 text-red-700 border-red-200",
+};
+
+const JUSTIFICATION_LABELS = {
+  Unjustified: "Unjustified",
+  PENDING: "Pending",
+  ACCEPTED: "Accepted",
+  REJECTED: "Rejected",
 };
 
 export default function StudentDashboardPage() {
   const [resources, setResources] = useState([]);
   const [loadingResources, setLoadingResources] = useState(true);
+  const [absenceData, setAbsenceData] = useState({
+    totalSessions: 0,
+    presentCount: 0,
+    absentCount: 0,
+    absenceLimit: 6,
+    absences: [],
+  });
+  const [loadingAbsences, setLoadingAbsences] = useState(true);
+  const [expandedAbsenceId, setExpandedAbsenceId] = useState(null);
+  const [justificationFiles, setJustificationFiles] = useState({});
+  const [justificationComments, setJustificationComments] = useState({});
+  const [submittingId, setSubmittingId] = useState(null);
+
+  const loadAbsences = async (email) => {
+    const res = await fetch(
+      `/api/absences/student?email=${encodeURIComponent(email)}`,
+      {
+        headers: {
+          "x-user-role": "STUDENT",
+          "x-user-email": email,
+        },
+      }
+    );
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to load attendance summary.");
+    }
+    return data;
+  };
 
   useEffect(() => {
     let active = true;
@@ -59,6 +99,17 @@ export default function StudentDashboardPage() {
       })
       .finally(() => {
         if (active) setLoadingResources(false);
+      });
+
+    loadAbsences(email)
+      .then((data) => {
+        if (active) setAbsenceData(data);
+      })
+      .catch((err) => {
+        if (active) toast.error(err.message || "Unable to load attendance.");
+      })
+      .finally(() => {
+        if (active) setLoadingAbsences(false);
       });
 
     return () => {
@@ -103,6 +154,61 @@ export default function StudentDashboardPage() {
     }
   };
 
+  const handleSubmitJustification = async (e, absenceId) => {
+    e.preventDefault();
+    const file = justificationFiles[absenceId];
+    const comment = justificationComments[absenceId] || "";
+    if (!file && !comment.trim()) {
+      toast.error("Please attach a document or enter a comment.");
+      return;
+    }
+
+    setSubmittingId(absenceId);
+    try {
+      const email = localStorage.getItem("pui_email") || "student@pui.edu";
+      const formData = new FormData();
+      if (file) formData.append("file", file);
+      if (comment.trim()) formData.append("comment", comment.trim());
+
+      const res = await fetch(`/api/absences/${absenceId}/justification`, {
+        method: "POST",
+        headers: {
+          "x-user-role": "STUDENT",
+          "x-user-email": email,
+        },
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to submit justification.");
+      }
+      toast.success("Justification submitted for review.");
+      const updated = await loadAbsences(email);
+      setAbsenceData(updated);
+    } catch (err) {
+      toast.error(err.message || "Submission failed.");
+    } finally {
+      setSubmittingId(null);
+    }
+  };
+
+  const { totalSessions, presentCount, absentCount, absenceLimit, absences } =
+    absenceData;
+  const presencePct =
+    totalSessions > 0 ? Math.round((presentCount / totalSessions) * 100) : 100;
+  const barColor =
+    absentCount >= 5
+      ? "bg-red-600"
+      : presencePct > 80
+        ? "bg-emerald-500"
+        : "bg-amber-500";
+  const metricTextColor =
+    absentCount >= 5
+      ? "text-red-700"
+      : presencePct > 80
+        ? "text-emerald-700"
+        : "text-amber-700";
+
   return (
     <div className="space-y-8">
       {/* Header + Mobile-first QR Scanner CTA */}
@@ -132,6 +238,277 @@ export default function StudentDashboardPage() {
           Scan Attendance QR Code
         </button>
       </div>
+
+      {/* Presence Metric Progress Bar & Absence Alerts */}
+      <section className="space-y-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">
+                Attendance Overview
+              </h2>
+              <p className="text-sm text-slate-500">
+                Presences: {presentCount} / {totalSessions} sessions ({presencePct}%) ·{" "}
+                <span className="font-medium text-slate-700">
+                  {absentCount} {absentCount === 1 ? "absence" : "absences"}
+                </span>
+              </p>
+            </div>
+            <span className={`text-sm font-bold ${metricTextColor}`}>
+              {absentCount >= 5
+                ? "Critical Absence Threshold"
+                : presencePct > 80
+                  ? "Good Standing"
+                  : "Attendance Warning (< 80%)"}
+            </span>
+          </div>
+          <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+              style={{ width: `${Math.min(100, Math.max(0, presencePct))}%` }}
+            />
+          </div>
+        </div>
+
+        {absentCount >= 5 && (
+          <div className="flex items-start gap-3 rounded-2xl border border-red-300 bg-red-50 p-4 text-red-900 shadow-sm">
+            <svg
+              className="mt-0.5 h-5 w-5 shrink-0 text-red-600"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={2}
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
+              />
+            </svg>
+            <div>
+              <h3 className="text-sm font-bold text-red-800">
+                {absentCount >= (absenceLimit || 6)
+                  ? `Exclusion Threshold Reached (${absentCount}/${absenceLimit || 6} Absences)`
+                  : `Warning: High Absence Count (${absentCount}/${absenceLimit || 6})`}
+              </h3>
+              <p className="mt-0.5 text-sm text-red-700">
+                {absentCount >= (absenceLimit || 6)
+                  ? "You have reached the maximum allowed absences. An official exclusion request has been escalated to the Rectorate (N3)."
+                  : "You have 5 recorded absences. Reaching 6 absences will automatically trigger an exclusion request to the Rectorate."}
+              </p>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Collapsible Absence List & Justification Submission */}
+      <section
+        id="absences"
+        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+      >
+        <div className="mb-4">
+          <h2 className="text-lg font-semibold text-slate-900">
+            My Absences &amp; Justifications
+          </h2>
+          <p className="text-sm text-slate-500">
+            Click an absence to view session details and submit a justification within 3 working days (Sun–Thu).
+          </p>
+        </div>
+
+        {loadingAbsences ? (
+          <div className="flex items-center justify-center gap-3 py-8 text-sm text-slate-500">
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+            Loading absence records...
+          </div>
+        ) : absences.length === 0 ? (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-6 text-center text-sm font-medium text-emerald-800">
+            No absences recorded. Keep up the great attendance!
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {absences.map((item) => {
+              const isOpen = expandedAbsenceId === item.id;
+              const statusKey = item.justificationStatus || "Unjustified";
+              const statusLabel = JUSTIFICATION_LABELS[statusKey] || statusKey;
+              const canJustify =
+                !item.isExpired &&
+                (statusKey === "Unjustified" || statusKey === "REJECTED");
+
+              return (
+                <div
+                  key={item.id}
+                  className="overflow-hidden rounded-xl border border-slate-200 bg-white transition"
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedAbsenceId(isOpen ? null : item.id)
+                    }
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left hover:bg-slate-50"
+                  >
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="font-semibold text-slate-900">
+                        {item.moduleName}
+                      </span>
+                      <span className="text-sm text-slate-500">
+                        {new Date(item.date).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                          STATUS_STYLES[statusKey] || STATUS_STYLES.Unjustified
+                        }`}
+                      >
+                        {statusLabel}
+                      </span>
+                      <svg
+                        className={`h-4 w-4 text-slate-400 transition-transform ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={2}
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="m19.5 8.25-7.5 7.5-7.5-7.5"
+                        />
+                      </svg>
+                    </div>
+                  </button>
+
+                  {isOpen && (
+                    <div className="space-y-4 border-t border-slate-100 bg-slate-50/70 px-5 py-4">
+                      <div className="grid gap-3 text-sm sm:grid-cols-3">
+                        <div>
+                          <span className="text-xs font-medium text-slate-500">
+                            Teacher
+                          </span>
+                          <p className="font-medium text-slate-800">
+                            {item.teacherName}
+                          </p>
+                        </div>
+                        <div>
+                          <span className="text-xs font-medium text-slate-500">
+                            Room
+                          </span>
+                          <p className="font-medium text-slate-800">
+                            {item.roomCode}
+                          </p>
+                        </div>
+                        <div>
+                          <span className="text-xs font-medium text-slate-500">
+                            Justification Window
+                          </span>
+                          <p
+                            className={`font-semibold ${
+                              item.isExpired
+                                ? "text-red-600"
+                                : "text-blue-700"
+                            }`}
+                          >
+                            {item.deadlineLabel}
+                          </p>
+                        </div>
+                      </div>
+
+                      {item.justification?.comment && (
+                        <div className="rounded-lg border border-slate-200 bg-white p-3 text-sm">
+                          <span className="text-xs font-semibold text-slate-500">
+                            Submitted Comment:
+                          </span>
+                          <p className="mt-1 text-slate-700">
+                            {item.justification.comment}
+                          </p>
+                        </div>
+                      )}
+
+                      {item.justification?.decisionReason && (
+                        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                          <span className="text-xs font-semibold">
+                            Decision Reason:
+                          </span>
+                          <p className="mt-1">
+                            {item.justification.decisionReason}
+                          </p>
+                        </div>
+                      )}
+
+                      {canJustify && (
+                        <form
+                          onSubmit={(e) =>
+                            handleSubmitJustification(e, item.id)
+                          }
+                          className="space-y-3 rounded-xl border border-slate-200 bg-white p-4"
+                        >
+                          <p className="text-sm font-semibold text-slate-900">
+                            Submit Justification
+                          </p>
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            <div>
+                              <label className="mb-1 block text-xs font-medium text-slate-600">
+                                Supporting Document (PDF / Image)
+                              </label>
+                              <input
+                                type="file"
+                                accept=".pdf,.png,.jpg,.jpeg,.webp"
+                                onChange={(e) =>
+                                  setJustificationFiles((prev) => ({
+                                    ...prev,
+                                    [item.id]: e.target.files?.[0] || null,
+                                  }))
+                                }
+                                className="block w-full text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-blue-700 hover:file:bg-blue-100"
+                              />
+                            </div>
+                            <div>
+                              <label className="mb-1 block text-xs font-medium text-slate-600">
+                                Comment / Explanation
+                              </label>
+                              <input
+                                type="text"
+                                placeholder="e.g., Medical certificate attached"
+                                value={justificationComments[item.id] || ""}
+                                onChange={(e) =>
+                                  setJustificationComments((prev) => ({
+                                    ...prev,
+                                    [item.id]: e.target.value,
+                                  }))
+                                }
+                                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+                              />
+                            </div>
+                          </div>
+                          <div className="flex justify-end">
+                            <button
+                              type="submit"
+                              disabled={submittingId === item.id}
+                              className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+                            >
+                              {submittingId === item.id
+                                ? "Submitting..."
+                                : "Submit Justification"}
+                            </button>
+                          </div>
+                        </form>
+                      )}
+
+                      {item.isExpired && statusKey === "Unjustified" && (
+                        <p className="text-xs font-medium text-red-600">
+                          The 3-working-day deadline has passed. Submissions are closed for this absence.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Read-only Timetable View */}
       <section

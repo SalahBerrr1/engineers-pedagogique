@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { autoCloseAttendanceSessionIfExpired } from "@/lib/attendance";
 
 export async function GET(request) {
   try {
@@ -29,7 +30,7 @@ export async function GET(request) {
       ? { role: "STUDENT", groupId: session.groupId }
       : { role: "STUDENT" };
 
-    const [students, latestAttendance] = await Promise.all([
+    const [students, initialAttendance] = await Promise.all([
       prisma.user.findMany({
         where: studentWhere,
         select: { id: true, name: true, email: true, groupId: true },
@@ -41,6 +42,27 @@ export async function GET(request) {
         orderBy: { id: "desc" },
       }),
     ]);
+
+    let latestAttendance = initialAttendance;
+    let autoClosedNow = false;
+    if (latestAttendance && latestAttendance.status === "OPEN") {
+      autoClosedNow = await autoCloseAttendanceSessionIfExpired({
+        ...latestAttendance,
+        session,
+      });
+      if (autoClosedNow) {
+        latestAttendance = await prisma.attendanceSession.findUnique({
+          where: { id: latestAttendance.id },
+          include: { records: true },
+        });
+      }
+    }
+
+    const autoClosed = latestAttendance
+      ? latestAttendance.status === "CLOSED" &&
+        (autoClosedNow ||
+          latestAttendance.records.some((r) => r.mode === "AUTO"))
+      : false;
 
     const recordByStudent = new Map(
       (latestAttendance?.records || []).map((r) => [r.studentId, r])
@@ -67,6 +89,7 @@ export async function GET(request) {
               token: latestAttendance.token,
               expiresAt: latestAttendance.expiresAt,
               status: latestAttendance.status,
+              autoClosed,
             }
           : null,
         students: enrichedStudents,

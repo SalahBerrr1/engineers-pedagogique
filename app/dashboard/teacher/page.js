@@ -38,6 +38,7 @@ export default function TeacherDashboardPage() {
   const [qrUrl, setQrUrl] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [attendanceStatus, setAttendanceStatus] = useState("CLOSED");
+  const [autoClosed, setAutoClosed] = useState(false);
   const [liveStudents, setLiveStudents] = useState([]);
   const [isGeneratingQr, setIsGeneratingQr] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
@@ -114,6 +115,7 @@ export default function TeacherDashboardPage() {
       setLiveStudents(data.students || []);
       if (data.attendanceSession) {
         setAttendanceStatus(data.attendanceSession.status);
+        setAutoClosed(Boolean(data.attendanceSession.autoClosed));
       }
     } catch {
       // Ignore transient polling errors
@@ -144,6 +146,7 @@ export default function TeacherDashboardPage() {
         setQrToken(data.token);
         setQrUrl(data.qrUrl);
         setAttendanceStatus(data.status || "OPEN");
+        setAutoClosed(false);
         setSecondsLeft(remainingSeconds);
 
         if (!isAutoRefresh) {
@@ -886,6 +889,11 @@ export default function TeacherDashboardPage() {
                   >
                     {attendanceStatus === "OPEN" ? "LIVE · OPEN" : "CLOSED"}
                   </span>
+                  {attendanceStatus === "CLOSED" && autoClosed && (
+                    <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                      Auto-closed (Time Expired)
+                    </span>
+                  )}
                   <span className="text-xs font-medium text-slate-500">
                     {activeSession.group?.name || "Promotion"} · {activeSession.room?.code || ""}
                   </span>

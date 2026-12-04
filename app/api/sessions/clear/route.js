@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 
 export async function DELETE() {
   try {
-    const [, , , deletedSessions] = await prisma.$transaction([
+    const [, , , , deletedSessions] = await prisma.$transaction([
+      prisma.justification.deleteMany({}),
       prisma.attendanceRecord.deleteMany({}),
       prisma.attendanceSession.deleteMany({}),
       prisma.attendance.deleteMany({}),

@@ -12,6 +12,7 @@ enum Role {
   TEACHER
   N1
   N2
+  N3
 }
 
 enum RoomStatus {
@@ -81,6 +82,9 @@ model User {
   groupAssignments    GroupAssignment[]
   attendanceRecords   AttendanceRecord[]   @relation("StudentAttendanceRecords")
   uploadedResources   Resource[]           @relation("UploadedResources")
+  decidedJustifications Justification[]      @relation("DecidedJustifications")
+  exclusionRequests   ExclusionRequest[]   @relation("StudentExclusions")
+  decidedExclusions   ExclusionRequest[]   @relation("DecidedExclusions")
 }
 
 model Group {
@@ -187,8 +191,49 @@ model AttendanceRecord {
   scannedAt           DateTime          @default(now())
   attendanceSession   AttendanceSession @relation(fields: [attendanceSessionId], references: [id])
   student             User              @relation("StudentAttendanceRecords", fields: [studentId], references: [id])
+  justification       Justification?
 
   @@unique([attendanceSessionId, studentId])
+}
+
+model SystemSetting {
+  id                Int @id @default(autoincrement())
+  absenceLimit      Int @default(6)
+  justificationDays Int @default(3)
+}
+
+model Justification {
+  id                 Int              @id @default(autoincrement())
+  attendanceRecordId Int              @unique
+  fileUrl            String
+  fileName           String?
+  fileData           String?
+  comment            String?
+  status             String           @default("PENDING")
+  decisionReason     String?
+  decidedById        Int?
+  createdAt          DateTime         @default(now())
+  attendanceRecord   AttendanceRecord @relation(fields: [attendanceRecordId], references: [id])
+  decidedBy          User?            @relation("DecidedJustifications", fields: [decidedById], references: [id])
+}
+
+model ExclusionRequest {
+  id          Int      @id @default(autoincrement())
+  studentId   Int
+  status      String   @default("PENDING")
+  reason      String
+  createdAt   DateTime @default(now())
+  decidedById Int?
+  student     User     @relation("StudentExclusions", fields: [studentId], references: [id])
+  decidedBy   User?    @relation("DecidedExclusions", fields: [decidedById], references: [id])
+}
+
+model EmailOutbox {
+  id     Int      @id @default(autoincrement())
+  to     String
+  subject String
+  body   String
+  sentAt DateTime @default(now())
 }
 
 model TimetableConfig {
