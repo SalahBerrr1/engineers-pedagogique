@@ -88,6 +88,7 @@ model User {
   decidedExclusions   ExclusionRequest[]   @relation("DecidedExclusions")
   wishes              Wish[]
   attributedRooms     RoomAttribution[]    @relation("AttributedRooms")
+  facultyId           String               @default("FAC-ENG")
 }
 
 model Group {
@@ -123,6 +124,14 @@ model RoomAttribution {
   attributedBy   User?    @relation("AttributedRooms", fields: [attributedById], references: [id])
 
   @@unique([roomId, departmentId, semester])
+}
+
+model Department {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  code      String   @unique
+  facultyId String   @default("FAC-ENG")
+  createdAt DateTime @default(now())
 }
 
 model Module {

@@ -4,13 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
-const DEPARTMENTS = [
-  "Computer Science",
-  "Electronics",
-  "Mechanical Engineering",
-  "Civil Engineering",
-];
-
 const ROLE_REDIRECTS = {
   N1: "/dashboard/n1",
   TEACHER: "/dashboard/teacher",
@@ -36,6 +29,7 @@ export default function DeanDashboardPage() {
   });
 
   const [rooms, setRooms] = useState([]);
+  const [departmentsList, setDepartmentsList] = useState([]);
   const [semester, setSemester] = useState("S1");
   const [selectedDepartments, setSelectedDepartments] = useState({});
   const [savingRoomId, setSavingRoomId] = useState(null);
@@ -48,20 +42,28 @@ export default function DeanDashboardPage() {
   const [newRoomType, setNewRoomType] = useState("AMPHI");
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
 
+  // Add New Department Modal state
+  const [isAddDeptOpen, setIsAddDeptOpen] = useState(false);
+  const [newDeptName, setNewDeptName] = useState("");
+  const [newDeptCode, setNewDeptCode] = useState("");
+  const [isCreatingDept, setIsCreatingDept] = useState(false);
+
   const loadDeanData = useCallback(async (role, email) => {
     const headers = {
       "x-user-role": role,
       "x-user-email": email,
     };
 
-    const [statsRes, roomsRes] = await Promise.all([
+    const [statsRes, roomsRes, deptsRes] = await Promise.all([
       fetch("/api/dashboard/dean", { headers }),
       fetch("/api/rooms/attributions", { headers }),
+      fetch("/api/departments", { headers }),
     ]);
 
-    const [statsData, roomsData] = await Promise.all([
+    const [statsData, roomsData, deptsData] = await Promise.all([
       statsRes.json(),
       roomsRes.json(),
+      deptsRes.json(),
     ]);
 
     if (!statsRes.ok) {
@@ -70,8 +72,11 @@ export default function DeanDashboardPage() {
     if (!roomsRes.ok) {
       throw new Error(roomsData.error || "Failed to load room attributions.");
     }
+    if (!deptsRes.ok) {
+      throw new Error(deptsData.error || "Failed to load faculty departments.");
+    }
 
-    return { statsData, roomsData };
+    return { statsData, roomsData, deptsData };
   }, []);
 
   useEffect(() => {
@@ -85,13 +90,16 @@ export default function DeanDashboardPage() {
     }
 
     loadDeanData(role, email)
-      .then(({ statsData, roomsData }) => {
+      .then(({ statsData, roomsData, deptsData }) => {
         if (!active) return;
         setAuthorized(true);
         setStats(statsData);
         setSemester(roomsData.semester || statsData.semester || "S1");
         const roomList = Array.isArray(roomsData.rooms) ? roomsData.rooms : [];
         setRooms(roomList);
+        setDepartmentsList(
+          Array.isArray(deptsData.departments) ? deptsData.departments : []
+        );
 
         const initialSelections = {};
         for (const r of roomList) {
@@ -145,6 +153,7 @@ export default function DeanDashboardPage() {
       toast.success(data.message || "Room attributed successfully.");
       const refreshed = await loadDeanData(role, email);
       setRooms(refreshed.roomsData.rooms || []);
+      setDepartmentsList(refreshed.deptsData.departments || []);
     } catch (err) {
       toast.error(err.message || "Unable to save room attribution.");
     } finally {
@@ -225,6 +234,47 @@ export default function DeanDashboardPage() {
       toast.error(err.message || "Unable to update room status.");
     } finally {
       setTogglingRoomId(null);
+    }
+  };
+
+  const handleCreateDepartment = async (e) => {
+    e.preventDefault();
+    if (!newDeptName.trim() || !newDeptCode.trim()) {
+      toast.error("Please enter both Department Name and Code.");
+      return;
+    }
+
+    setIsCreatingDept(true);
+    try {
+      const role = (localStorage.getItem("pui_role") || "N2").toUpperCase();
+      const email = localStorage.getItem("pui_email") || "dean@pui.edu";
+      const res = await fetch("/api/departments", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-role": role,
+          "x-user-email": email,
+        },
+        body: JSON.stringify({
+          name: newDeptName.trim(),
+          code: newDeptCode.trim().toUpperCase(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to create department.");
+      }
+
+      toast.success(`Department "${data.name}" (${data.code}) created.`);
+      setIsAddDeptOpen(false);
+      setNewDeptName("");
+      setNewDeptCode("");
+      const refreshed = await loadDeanData(role, email);
+      setDepartmentsList(refreshed.deptsData.departments || []);
+    } catch (err) {
+      toast.error(err.message || "Unable to create department.");
+    } finally {
+      setIsCreatingDept(false);
     }
   };
 
@@ -359,6 +409,67 @@ export default function DeanDashboardPage() {
         </div>
       </section>
 
+      {/* Faculty Departments Section */}
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">
+              Faculty Departments ({departmentsList.length})
+            </h2>
+            <p className="text-sm text-slate-500">
+              Manage academic departments in your faculty and view their attributed rooms for {semester}.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsAddDeptOpen(true)}
+            className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+          >
+            + Add New Department
+          </button>
+        </div>
+
+        {loading ? (
+          <div className="flex items-center justify-center gap-3 py-10 text-sm text-slate-500">
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+            Loading departments...
+          </div>
+        ) : departmentsList.length === 0 ? (
+          <div className="p-8 text-center text-sm text-slate-500">
+            No departments found. Click &quot;+ Add New Department&quot; to create one.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="px-6 py-3.5">Department Name</th>
+                  <th className="px-6 py-3.5">Code</th>
+                  <th className="px-6 py-3.5 text-right">Attributed Rooms</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                {departmentsList.map((dept) => (
+                  <tr key={dept.id} className="transition hover:bg-slate-50/70">
+                    <td className="px-6 py-4 font-semibold text-slate-900">
+                      {dept.name}
+                    </td>
+                    <td className="whitespace-nowrap px-6 py-4">
+                      <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
+                        {dept.code}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-6 py-4 text-right font-semibold text-slate-700">
+                      {dept.attributedRoomsCount ?? 0}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
       {/* Room Attribution Panel */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col gap-3 border-b border-slate-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -455,9 +566,9 @@ export default function DeanDashboardPage() {
                           className="w-56 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                         >
                           <option value="">Unattributed</option>
-                          {DEPARTMENTS.map((dept) => (
-                            <option key={dept} value={dept}>
-                              {dept}
+                          {departmentsList.map((dept) => (
+                            <option key={dept.id} value={dept.name}>
+                              {dept.name} ({dept.code})
                             </option>
                           ))}
                         </select>
@@ -480,6 +591,81 @@ export default function DeanDashboardPage() {
           </div>
         )}
       </section>
+
+      {/* Add New Department Modal */}
+      {isAddDeptOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">
+                  Add New Department
+                </h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Create a new department under your faculty.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAddDeptOpen(false)}
+                className="cursor-pointer rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                aria-label="Close modal"
+              >
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateDepartment} className="space-y-4">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Department Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g., Department of Mathematics"
+                  value={newDeptName}
+                  onChange={(e) => setNewDeptName(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Department Code
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g., MATH"
+                  value={newDeptCode}
+                  onChange={(e) => setNewDeptCode(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm uppercase text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAddDeptOpen(false)}
+                  className="cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isCreatingDept}
+                  className="cursor-pointer rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60"
+                >
+                  {isCreatingDept ? "Creating..." : "Create Department"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Add New Room Modal */}
       {isAddRoomOpen && (
