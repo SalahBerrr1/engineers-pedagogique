@@ -4,6 +4,32 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import toast from "react-hot-toast";
+import {
+  getSessionAttendanceWindowState,
+  parseClockMinutes,
+} from "@/lib/session-window";
+
+const DAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+function getSessionDayIndex(day) {
+  const exact = DAYS.indexOf(day);
+  if (exact !== -1) return exact;
+  const lower = String(day || "").trim().toLowerCase();
+  return DAYS.findIndex((d) => d.toLowerCase() === lower);
+}
+
+function getSessionStartMinutes(timeStr) {
+  const startPart = String(timeStr || "").split("-")[0]?.trim();
+  return parseClockMinutes(startPart) ?? 9999;
+}
 
 function TeacherAttendanceContent() {
   const searchParams = useSearchParams();
@@ -20,6 +46,7 @@ function TeacherAttendanceContent() {
   const [liveStudents, setLiveStudents] = useState([]);
   const [isGeneratingQr, setIsGeneratingQr] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+  const [absentSessionWarning, setAbsentSessionWarning] = useState(null);
 
   const fetchLiveAttendance = useCallback(async (sessionId) => {
     try {
@@ -39,6 +66,15 @@ function TeacherAttendanceContent() {
   const generateQrForSession = useCallback(
     async (sessionObj, isAutoRefresh = false) => {
       if (!sessionObj) return;
+      if (sessionObj.status === "TEACHER_ABSENT") {
+        setActiveSession(null);
+        setAbsentSessionWarning(sessionObj);
+        toast.error(
+          "This session has been marked as absent because you are more than 15 minutes late."
+        );
+        return;
+      }
+      setAbsentSessionWarning(null);
       setIsGeneratingQr(true);
       try {
         const res = await fetch("/api/attendance/generate-qr", {
@@ -197,9 +233,37 @@ function TeacherAttendanceContent() {
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   };
 
-  const activeSessions = sessions.filter(
-    (s) => s.status !== "CANCELLED" && s.status !== "UNASSIGNED"
-  );
+  const activeSessions = sessions
+    .filter((s) => s.status !== "CANCELLED" && s.status !== "UNASSIGNED")
+    .sort((a, b) => {
+      const dayDiff = getSessionDayIndex(a.day) - getSessionDayIndex(b.day);
+      if (dayDiff !== 0) return dayDiff;
+      return getSessionStartMinutes(a.time) - getSessionStartMinutes(b.time);
+    });
+
+  const todayIndex = new Date().getDay();
+  const sessionGroups = [
+    {
+      title: "Today's Sessions",
+      items: activeSessions.filter(
+        (s) => getSessionDayIndex(s.day) === todayIndex
+      ),
+    },
+    {
+      title: "Upcoming Sessions",
+      items: activeSessions.filter((s) => {
+        const idx = getSessionDayIndex(s.day);
+        return idx === -1 || idx > todayIndex;
+      }),
+    },
+    {
+      title: "Past Sessions",
+      items: activeSessions.filter((s) => {
+        const idx = getSessionDayIndex(s.day);
+        return idx !== -1 && idx < todayIndex;
+      }),
+    },
+  ].filter((group) => group.items.length > 0);
 
   return (
     <div className="space-y-8">
@@ -239,42 +303,88 @@ function TeacherAttendanceContent() {
             No active scheduled sessions available.
           </p>
         ) : (
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {activeSessions.map((session) => {
-              const isSelected = activeSession?.id === session.id;
-              return (
-                <button
-                  key={session.id}
-                  type="button"
-                  disabled={isGeneratingQr}
-                  onClick={() => generateQrForSession(session)}
-                  className={`cursor-pointer rounded-xl border p-4 text-left transition ${
-                    isSelected
-                      ? "border-blue-500 bg-blue-50/60 ring-2 ring-blue-500/20"
-                      : "border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-slate-900">
-                      {session.module?.name || `Module #${session.moduleId}`}
-                    </span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                      {session.type}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {session.day || "—"} · {session.time || "—"} ·{" "}
-                    {session.room?.code || "Unassigned"}
-                  </p>
-                  <p className="mt-2 text-xs font-semibold text-blue-600">
-                    {isSelected ? "Active QR Session" : "Take Attendance →"}
-                  </p>
-                </button>
-              );
-            })}
+          <div className="mt-5 space-y-6">
+            {sessionGroups.map((group) => (
+              <div key={group.title}>
+                <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  {group.title} ({group.items.length})
+                </h3>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {group.items.map((session) => {
+                    const isSelected = activeSession?.id === session.id;
+                    const windowState = getSessionAttendanceWindowState(session);
+                    const badgeStyles =
+                      windowState.tone === "green"
+                        ? "bg-emerald-100 text-emerald-700"
+                        : windowState.tone === "red"
+                          ? "bg-red-100 text-red-700"
+                          : windowState.tone === "blue"
+                            ? "bg-blue-100 text-blue-700"
+                            : "bg-slate-200 text-slate-600";
+
+                    return (
+                      <div
+                        key={session.id}
+                        className={`flex flex-col justify-between rounded-xl border p-4 transition ${
+                          isSelected
+                            ? "border-blue-500 bg-blue-50/50 ring-2 ring-blue-500/20"
+                            : "border-slate-200 bg-white"
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-slate-900">
+                              {session.module?.name || `Module #${session.moduleId}`}
+                            </span>
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badgeStyles}`}
+                            >
+                              {windowState.badge}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {session.day || "—"} · {session.time || "—"} ·{" "}
+                            {session.room?.code || "Unassigned"}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={isGeneratingQr || !windowState.canTakeAttendance}
+                          onClick={() => generateQrForSession(session)}
+                          className={`mt-3 w-full rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                            windowState.canTakeAttendance
+                              ? "cursor-pointer bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                              : "cursor-not-allowed bg-slate-100 text-slate-400"
+                          }`}
+                        >
+                          {windowState.canTakeAttendance
+                            ? isSelected
+                              ? "Active QR Session"
+                              : "Take Attendance"
+                            : windowState.label}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </section>
+
+      {/* Teacher Absent Guard Banner */}
+      {absentSessionWarning && (
+        <div className="rounded-2xl border border-red-300 bg-red-50 p-5 text-red-900 shadow-sm">
+          <h3 className="text-sm font-bold text-red-800">
+            Session Locked — {absentSessionWarning.module?.name || "Class Session"}
+          </h3>
+          <p className="mt-1 text-sm text-red-700">
+            This session has been marked as absent because you are more than 15 minutes late. Please contact the Department Head to regularize.
+          </p>
+        </div>
+      )}
 
       {/* Active Live QR & Polling Attendance Section */}
       {activeSession && (

@@ -8,6 +8,7 @@ const SESSION_STATUS_STYLES = {
   PUBLISHED: "border-emerald-200 bg-emerald-50 text-emerald-700",
   DRAFT: "border-amber-200 bg-amber-50 text-amber-700",
   CANCELLED: "border-red-200 bg-red-50 text-red-700",
+  TEACHER_ABSENT: "border-red-300 bg-red-100 text-red-800",
   UNASSIGNED: "border-slate-300 bg-slate-100 text-slate-700",
 };
 
@@ -137,6 +138,7 @@ export default function TeacherDashboardPage() {
                 {sessions.map((session) => {
                   const isCancelled = session.status === "CANCELLED";
                   const isUnassigned = session.status === "UNASSIGNED";
+                  const isTeacherAbsent = session.status === "TEACHER_ABSENT";
                   return (
                     <tr key={session.id} className="transition hover:bg-slate-50/70">
                       <td className="px-6 py-4">
@@ -167,8 +169,15 @@ export default function TeacherDashboardPage() {
                       </td>
                       <td className="whitespace-nowrap px-6 py-4 text-right">
                         <div className="inline-flex items-center gap-2">
-                          {isCancelled || isUnassigned ? (
-                            <span className="cursor-not-allowed rounded-xl bg-slate-100 px-3.5 py-1.5 text-xs font-semibold text-slate-400">
+                          {isCancelled || isUnassigned || isTeacherAbsent ? (
+                            <span
+                              title={
+                                isTeacherAbsent
+                                  ? "Marked absent (> 15 min late). Contact N1 to regularize."
+                                  : undefined
+                              }
+                              className="cursor-not-allowed rounded-xl bg-slate-100 px-3.5 py-1.5 text-xs font-semibold text-slate-400"
+                            >
                               Take Attendance
                             </span>
                           ) : (
