@@ -17,3 +17,30 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
+
+@page {
+  size: landscape;
+  margin: 10mm;
+}
+
+@media print {
+  /* Hide everything except the timetable */
+  body * {
+    visibility: hidden;
+  }
+  #timetable-export,
+  #timetable-export * {
+    visibility: visible;
+  }
+  #timetable-export {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #ffffff !important;
+  }
+  /* Hide action buttons in the PDF */
+  .no-print {
+    display: none !important;
+  }
+}

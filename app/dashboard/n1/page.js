@@ -94,6 +94,7 @@ export default function N1DashboardPage() {
   const [isPublishing, setIsPublishing] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [viewMode, setViewMode] = useState("calendar");
 
   const filteredModules = useMemo(
     () =>
@@ -154,6 +155,14 @@ export default function N1DashboardPage() {
     () => generateWorkingTimeSlots(config.startTime, config.endTime).map((s) => s.time),
     [config.startTime, config.endTime]
   );
+
+  const calendarTimeSlots = useMemo(() => {
+    const merged = new Set(availableTimeSlots);
+    for (const s of sessions) {
+      if (s.time) merged.add(s.time);
+    }
+    return Array.from(merged).sort();
+  }, [availableTimeSlots, sessions]);
 
   const maxWeeklyCapacity = useMemo(
     () =>
@@ -469,8 +478,20 @@ export default function N1DashboardPage() {
     }
   };
 
+  const handleDownloadPdf = () => {
+    const element = document.getElementById("timetable-export");
+    if (!element) {
+      toast.error("Switch to Calendar View to print or save as PDF.");
+      return;
+    }
+    window.print();
+  };
+
   const openEditModal = (session) => {
-    if (session.status === "PUBLISHED") return;
+    if (session.status === "PUBLISHED") {
+      toast("Published sessions are locked and cannot be edited.");
+      return;
+    }
     setEditingSession(session);
     setEditDay(session.day || availableDays[0] || "");
     setEditTime(session.time || availableTimeSlots[0] || "");
@@ -1854,13 +1875,54 @@ export default function N1DashboardPage() {
         </div>
       </section>
 
-      {/* Timetable Table */}
+      {/* Timetable Calendar / Table Section */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-col gap-3 border-b border-slate-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Scheduled Classes ({sessions.length})
-          </h2>
-          <div className="flex items-center gap-2.5">
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-lg font-semibold text-slate-900">
+              Scheduled Classes ({sessions.length})
+            </h2>
+            {/* View Toggle */}
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setViewMode("calendar")}
+                className={`cursor-pointer rounded-lg px-3 py-1.5 transition ${
+                  viewMode === "calendar"
+                    ? "bg-white text-blue-600 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Calendar View
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("table")}
+                className={`cursor-pointer rounded-lg px-3 py-1.5 transition ${
+                  viewMode === "table"
+                    ? "bg-white text-blue-600 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Table View
+              </button>
+            </div>
+          </div>
+
+          <div className="no-print flex flex-wrap items-center gap-2.5">
+            {viewMode === "calendar" && (
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                disabled={loading}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 disabled:opacity-50"
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                Download as PDF
+              </button>
+            )}
             <button
               type="button"
               onClick={fetchSessions}
@@ -1897,6 +1959,115 @@ export default function N1DashboardPage() {
           <div className="flex items-center justify-center gap-3 py-12 text-sm text-slate-500">
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
             Loading timetable sessions...
+          </div>
+        ) : viewMode === "calendar" ? (
+          <div className="overflow-x-auto bg-white">
+            <div id="timetable-export" className="min-w-[820px] bg-white p-5">
+              <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    {config.department} — Weekly Timetable
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Academic Year {config.academicYear} · Semester {config.semester}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 text-[11px] font-semibold">
+                  <span className="inline-flex items-center gap-1.5 text-blue-700">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-blue-500" /> CM
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-emerald-700">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" /> TD
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-purple-700">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-purple-500" /> TP
+                  </span>
+                </div>
+              </div>
+
+              <div
+                className="grid overflow-hidden rounded-xl border border-slate-200"
+                style={{
+                  gridTemplateColumns: `115px repeat(${availableDays.length}, minmax(140px, 1fr))`,
+                }}
+              >
+                {/* Header Row */}
+                <div className="border-b border-r border-slate-200 bg-slate-50 px-3 py-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Time
+                </div>
+                {availableDays.map((dayName) => (
+                  <div
+                    key={dayName}
+                    className="border-b border-r border-slate-200 bg-slate-50 px-3 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-700 last:border-r-0"
+                  >
+                    {dayName}
+                  </div>
+                ))}
+
+                {/* Time Slot Rows */}
+                {calendarTimeSlots.map((slot) => (
+                  <div key={slot} className="contents">
+                    <div className="flex items-center justify-center border-b border-r border-slate-200 bg-slate-50/60 px-2 py-4 text-center font-mono text-xs font-semibold text-slate-600">
+                      {slot}
+                    </div>
+                    {availableDays.map((dayName) => {
+                      const cellSessions = sessions.filter(
+                        (s) => s.day === dayName && s.time === slot
+                      );
+                      return (
+                        <div
+                          key={`${dayName}-${slot}`}
+                          className="min-h-[96px] space-y-2 border-b border-r border-slate-200 bg-white p-2 last:border-r-0"
+                        >
+                          {cellSessions.map((session) => {
+                            const isCancelled = session.status === "CANCELLED";
+                            const cardColors = isCancelled
+                              ? "border-red-200 bg-red-50 text-red-900 opacity-80"
+                              : session.type === "CM"
+                              ? "border-blue-200 bg-blue-50 text-blue-900 hover:border-blue-400"
+                              : session.type === "TD"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-900 hover:border-emerald-400"
+                              : "border-purple-200 bg-purple-50 text-purple-900 hover:border-purple-400";
+
+                            const statusDot =
+                              session.status === "PUBLISHED"
+                                ? "bg-emerald-500"
+                                : session.status === "CANCELLED"
+                                ? "bg-red-500"
+                                : "bg-amber-400";
+
+                            return (
+                              <button
+                                key={session.id}
+                                type="button"
+                                onClick={() => openEditModal(session)}
+                                className={`w-full cursor-pointer rounded-xl border p-2.5 text-left shadow-2xs transition ${cardColors}`}
+                              >
+                                <div className="flex items-start justify-between gap-1.5">
+                                  <span className="line-clamp-1 text-xs font-bold">
+                                    {session.module?.name || `Module #${session.moduleId}`}
+                                  </span>
+                                  <span
+                                    title={session.status}
+                                    className={`mt-1 h-2 w-2 shrink-0 rounded-full ${statusDot}`}
+                                  />
+                                </div>
+                                <p className="mt-1 text-[11px] font-semibold opacity-90">
+                                  {session.type} · {session.group?.name || "Promotion"}
+                                </p>
+                                <p className="mt-0.5 truncate text-[11px] opacity-80">
+                                  {session.room?.code || "Unassigned"} · {session.teacher?.name || "TBA"}
+                                </p>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         ) : sessions.length === 0 ? (
           <div className="py-12 text-center text-sm text-slate-500">
