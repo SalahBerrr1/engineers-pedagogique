@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProfilUtilisateur {
+  A1
+  A2
+  N1
+  N2
+  N3
+}
+
+enum StatutSalle {
+  DISPONIBLE
+  OCCUPEE
+  MAINTENANCE
+  BLOQUEE_R13
+}
+
+enum StatutPresence {
+  EN_ATTENTE
+  PRESENT
+  RETARD
+  ABSENT
+  VALIDE
+  REJETE
+}
+
+model Utilisateur {
+  id           String            @id @default(cuid())
+  matricule    String            @unique
+  nom          String
+  email        String            @unique
+  profil       ProfilUtilisateur
+  groupeCode   String?
+  presences    Presence[]
+  auditLogs    JournalAudit[]
+  creeLe       DateTime          @default(now())
+}
+
+model Salle {
+  id           String      @id @default(cuid())
+  code         String      @unique
+  nom          String
+  capacite     Int
+  statut       StatutSalle @default(DISPONIBLE)
+  seances      Seance[]
+}
+
+model Module {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  intitule     String
+  departement  String
+  seances      Seance[]
+}
+
+model Seance {
+  id            String       @id @default(cuid())
+  titre         String
+  groupeCode    String
+  debut         DateTime
+  fin           DateTime
+  salleId       String
+  salle         Salle        @relation(fields: [salleId], references: [id])
+  moduleId      String
+  module        Module       @relation(fields: [moduleId], references: [id])
+  qrSessions    SessionQR[]
+  presences     Presence[]
+}
+
+model SessionQR {
+  id           String   @id @default(cuid())
+  token        String   @unique
+  seanceId     String
+  seance       Seance   @relation(fields: [seanceId], references: [id])
+  expireLe     DateTime
+  actif        Boolean  @default(true)
+  creeLe       DateTime @default(now())
+}
+
+model Presence {
+  id             String         @id @default(cuid())
+  seanceId       String
+  seance         Seance         @relation(fields: [seanceId], references: [id])
+  utilisateurId  String
+  utilisateur    Utilisateur    @relation(fields: [utilisateurId], references: [id])
+  statut         StatutPresence @default(EN_ATTENTE)
+  scanLe         DateTime       @default(now())
+  valideParId    String?
+  valideLe       DateTime?
+  commentaire    String?
+
+  @@unique([seanceId, utilisateurId])
+}
+
+model JournalAudit {
+  id             String       @id @default(cuid())
+  acteurId       String?
+  acteur         Utilisateur? @relation(fields: [acteurId], references: [id])
+  action         String
+  entite         String
+  entiteId       String?
+  details        Json?
+  creeLe         DateTime     @default(now())
+}
