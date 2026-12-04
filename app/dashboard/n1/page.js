@@ -83,6 +83,13 @@ export default function N1DashboardPage() {
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
 
+  // Edit Session Modal state
+  const [editingSession, setEditingSession] = useState(null);
+  const [editDay, setEditDay] = useState("");
+  const [editTime, setEditTime] = useState("");
+  const [editRoomId, setEditRoomId] = useState("");
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
@@ -114,6 +121,15 @@ export default function N1DashboardPage() {
     }
     return available.filter((r) => r.type === "LAB" || r.type === "SMALL");
   }, [rooms, type]);
+
+  const editCompatibleRooms = useMemo(() => {
+    const available = rooms.filter((r) => r.status !== "MAINTENANCE");
+    const sType = editingSession?.type;
+    if (sType === "CM") return available.filter((r) => r.type === "AMPHI");
+    if (sType === "TD") return available.filter((r) => r.type === "SMALL");
+    if (sType === "TP") return available.filter((r) => r.type === "LAB" || r.type === "SMALL");
+    return available;
+  }, [rooms, editingSession]);
 
   const effectiveModuleId = useMemo(() => {
     if (filteredModules.some((m) => String(m.id) === moduleId)) return moduleId;
@@ -453,6 +469,53 @@ export default function N1DashboardPage() {
     }
   };
 
+  const openEditModal = (session) => {
+    if (session.status === "PUBLISHED") return;
+    setEditingSession(session);
+    setEditDay(session.day || availableDays[0] || "");
+    setEditTime(session.time || availableTimeSlots[0] || "");
+    setEditRoomId(session.roomId ? String(session.roomId) : "");
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingSession || !editDay || !editTime || !editRoomId) {
+      toast.error("Please select a Day, Time, and Room.");
+      return;
+    }
+
+    setIsSavingEdit(true);
+    try {
+      const res = await fetch(`/api/sessions/${editingSession.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          day: editDay,
+          time: editTime,
+          roomId: Number(editRoomId),
+        }),
+      });
+
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        throw new Error(`Unexpected response from /api/sessions/${editingSession.id} (HTTP ${res.status}).`);
+      }
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || data.message || "Failed to update session.");
+      }
+
+      setEditingSession(null);
+      toast.success("Session updated successfully!");
+      await fetchSessions();
+    } catch (err) {
+      toast.error(err.message || "Unable to update session.");
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
+
   const handleScheduleMakeup = (session) => {
     setActiveTab("manual");
     if (session.module?.year) setSelectedYear(Number(session.module.year));
@@ -714,6 +777,126 @@ export default function N1DashboardPage() {
 
   return (
     <div className="space-y-8">
+      {/* Edit Session Modal */}
+      {editingSession && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
+                  Edit Session #{editingSession.id}
+                </span>
+                <h3 className="mt-2 text-lg font-bold text-slate-900">
+                  Update Schedule Slot
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingSession(null)}
+                aria-label="Close edit modal"
+                className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              >
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Read-only session details */}
+            <div className="mb-5 space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 text-xs text-slate-700">
+              <p>
+                <span className="font-semibold text-slate-900">Module:</span>{" "}
+                {editingSession.module?.name || `Module #${editingSession.moduleId}`} ({editingSession.type})
+              </p>
+              <p>
+                <span className="font-semibold text-slate-900">Group:</span>{" "}
+                {editingSession.group?.name || "All Groups / Promotion"}
+              </p>
+              <p>
+                <span className="font-semibold text-slate-900">Teacher:</span>{" "}
+                {editingSession.teacher?.name || `Teacher #${editingSession.teacherId}`}
+              </p>
+            </div>
+
+            <form onSubmit={handleSaveEdit} className="space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Day
+                </label>
+                <select
+                  required
+                  value={editDay}
+                  onChange={(e) => setEditDay(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                >
+                  {availableDays.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Time
+                </label>
+                <select
+                  required
+                  value={editTime}
+                  onChange={(e) => setEditTime(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                >
+                  {availableTimeSlots.map((slot) => (
+                    <option key={slot} value={slot}>
+                      {slot}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Room
+                </label>
+                <select
+                  required
+                  value={editRoomId}
+                  onChange={(e) => setEditRoomId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                >
+                  <option value="" disabled>
+                    Select a room
+                  </option>
+                  {editCompatibleRooms.map((rm) => (
+                    <option key={rm.id} value={rm.id}>
+                      {rm.code} ({rm.type} · cap {rm.capacity})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingSession(null)}
+                  className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingEdit}
+                  className="cursor-pointer rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60"
+                >
+                  {isSavingEdit ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* AI Generator Modal */}
       {isAiModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
@@ -1789,6 +1972,40 @@ export default function N1DashboardPage() {
                               Schedule Makeup
                             </button>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(session)}
+                            disabled={statusLabel === "PUBLISHED"}
+                            title={
+                              statusLabel === "PUBLISHED"
+                                ? "Published sessions are locked"
+                                : "Edit session day, time, or room"
+                            }
+                            aria-label={
+                              statusLabel === "PUBLISHED"
+                                ? "Published session cannot be edited"
+                                : "Edit session"
+                            }
+                            className={`inline-flex items-center justify-center rounded-lg p-1.5 transition ${
+                              statusLabel === "PUBLISHED"
+                                ? "cursor-not-allowed text-slate-300"
+                                : "cursor-pointer text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+                            }`}
+                          >
+                            <svg
+                              className="h-4 w-4"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              strokeWidth={1.8}
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125"
+                              />
+                            </svg>
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteSession(session)}
