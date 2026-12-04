@@ -7,6 +7,28 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum Role {
+  STUDENT
+  TEACHER
+  N1
+  N2
+}
+
+enum RoomStatus {
+  AVAILABLE
+  MAINTENANCE
+}
+
+enum SessionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+}
+
 enum ProfilUtilisateur {
   A1
   A2
@@ -31,81 +53,151 @@ enum StatutPresence {
   REJETE
 }
 
-model Utilisateur {
-  id           String            @id @default(cuid())
-  matricule    String            @unique
-  nom          String
-  email        String            @unique
-  profil       ProfilUtilisateur
-  groupeCode   String?
-  presences    Presence[]
-  auditLogs    JournalAudit[]
-  creeLe       DateTime          @default(now())
+model User {
+  id          Int          @id @default(autoincrement())
+  name        String
+  email       String       @unique
+  password    String
+  role        Role         @default(STUDENT)
+  groupId     Int?
+  group       Group?       @relation(fields: [groupId], references: [id])
+  sessions    Session[]    @relation("TeacherSessions")
+  attendances Attendance[] @relation("StudentAttendances")
 }
 
-model Salle {
-  id           String      @id @default(cuid())
-  code         String      @unique
-  nom          String
-  capacite     Int
-  statut       StatutSalle @default(DISPONIBLE)
-  seances      Seance[]
+model Group {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  specialty String
+  level     String
+  users     User[]
+  sessions  Session[]
+}
+
+model Room {
+  id       Int        @id @default(autoincrement())
+  code     String     @unique
+  capacity Int
+  status   RoomStatus @default(AVAILABLE)
+  sessions Session[]
 }
 
 model Module {
-  id           String   @id @default(cuid())
-  code         String   @unique
-  intitule     String
-  departement  String
-  seances      Seance[]
+  id               Int        @id @default(autoincrement())
+  name             String     @unique
+  level            String
+  absenceThreshold Int        @default(3)
+  code             String?    @unique
+  intitule         String?
+  departement      String?
+  sessions         Session[]
+  resources        Resource[]
+  seances          Seance[]
+}
+
+model Session {
+  id          Int           @id @default(autoincrement())
+  moduleId    Int
+  groupId     Int
+  teacherId   Int
+  roomId      Int
+  day         String
+  time        String
+  status      SessionStatus @default(DRAFT)
+  module      Module        @relation(fields: [moduleId], references: [id])
+  group       Group         @relation(fields: [groupId], references: [id])
+  teacher     User          @relation("TeacherSessions", fields: [teacherId], references: [id])
+  room        Room          @relation(fields: [roomId], references: [id])
+  attendances Attendance[]
+}
+
+model Attendance {
+  id        Int              @id @default(autoincrement())
+  sessionId Int
+  studentId Int
+  status    AttendanceStatus @default(PRESENT)
+  session   Session          @relation(fields: [sessionId], references: [id])
+  student   User             @relation("StudentAttendances", fields: [studentId], references: [id])
+
+  @@unique([sessionId, studentId])
+}
+
+model Resource {
+  id       Int    @id @default(autoincrement())
+  moduleId Int
+  title    String
+  fileUrl  String
+  version  String @default("1.0")
+  module   Module @relation(fields: [moduleId], references: [id])
+}
+
+model Utilisateur {
+  id         String            @id @default(cuid())
+  matricule  String            @unique
+  nom        String
+  email      String            @unique
+  profil     ProfilUtilisateur
+  groupeCode String?
+  presences  Presence[]
+  auditLogs  JournalAudit[]
+  creeLe     DateTime          @default(now())
+}
+
+model Salle {
+  id       String      @id @default(cuid())
+  code     String      @unique
+  nom      String
+  capacite Int
+  statut   StatutSalle @default(DISPONIBLE)
+  seances  Seance[]
 }
 
 model Seance {
-  id            String       @id @default(cuid())
-  titre         String
-  groupeCode    String
-  debut         DateTime
-  fin           DateTime
-  salleId       String
-  salle         Salle        @relation(fields: [salleId], references: [id])
-  moduleId      String
-  module        Module       @relation(fields: [moduleId], references: [id])
-  qrSessions    SessionQR[]
-  presences     Presence[]
+  id         String      @id @default(cuid())
+  titre      String
+  groupeCode String
+  debut      DateTime
+  fin        DateTime
+  salleId    String
+  salle      Salle       @relation(fields: [salleId], references: [id])
+  moduleId   Int
+  module     Module      @relation(fields: [moduleId], references: [id])
+  qrSessions SessionQR[]
+  presences  Presence[]
 }
 
 model SessionQR {
-  id           String   @id @default(cuid())
-  token        String   @unique
-  seanceId     String
-  seance       Seance   @relation(fields: [seanceId], references: [id])
-  expireLe     DateTime
-  actif        Boolean  @default(true)
-  creeLe       DateTime @default(now())
+  id       String   @id @default(cuid())
+  token    String   @unique
+  seanceId String
+  seance   Seance   @relation(fields: [seanceId], references: [id])
+  expireLe DateTime
+  actif    Boolean  @default(true)
+  creeLe   DateTime @default(now())
 }
 
 model Presence {
-  id             String         @id @default(cuid())
-  seanceId       String
-  seance         Seance         @relation(fields: [seanceId], references: [id])
-  utilisateurId  String
-  utilisateur    Utilisateur    @relation(fields: [utilisateurId], references: [id])
-  statut         StatutPresence @default(EN_ATTENTE)
-  scanLe         DateTime       @default(now())
-  valideParId    String?
-  valideLe       DateTime?
-  commentaire    String?
+  id            String         @id @default(cuid())
+  seanceId      String
+  seance        Seance         @relation(fields: [seanceId], references: [id])
+  utilisateurId String
+  utilisateur   Utilisateur    @relation(fields: [utilisateurId], references: [id])
+  statut        StatutPresence @default(EN_ATTENTE)
+  scanLe        DateTime       @default(now())
+  valideParId   String?
+  valideLe      DateTime?
+  commentaire   String?
 
   @@unique([seanceId, utilisateurId])
 }
 
 model JournalAudit {
-  id             String       @id @default(cuid())
-  acteurId       String?
-  acteur         Utilisateur? @relation(fields: [acteurId], references: [id])
-  action         String
-  entite         String
-  entiteId       String?
-  details        Json?
-  creeLe         DateTime     @default(now())
+  id       String       @id @default(cuid())
+  acteurId String?
+  acteur   Utilisateur? @relation(fields: [acteurId], references: [id])
+  action   String
+  entite   String
+  entiteId String?
+  details  Json?
+  creeLe   DateTime     @default(now())
 }

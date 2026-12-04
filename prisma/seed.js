@@ -1,12 +1,8 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 require("dotenv/config");
 const { PrismaClient } = require("@prisma/client");
-const { PrismaPg } = require("@prisma/adapter-pg");
 
-const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL,
-});
-
-const prisma = new PrismaClient({ adapter });
+const prisma = new PrismaClient();
 
 async function main() {
   console.log("Seeding PUI Pédagogie database...");
@@ -139,6 +135,9 @@ async function main() {
       name: "Distributed Systems",
       level: "L3",
       absenceThreshold: 3,
+      code: "INF-301",
+      intitule: "Distributed Systems",
+      departement: "Computer Science",
     },
   });
 
@@ -149,6 +148,9 @@ async function main() {
       name: "Linear Algebra II",
       level: "L3",
       absenceThreshold: 4,
+      code: "MAT-202",
+      intitule: "Linear Algebra II",
+      departement: "Mathematics",
     },
   });
 
@@ -159,6 +161,9 @@ async function main() {
       name: "Database Engineering",
       level: "L3",
       absenceThreshold: 3,
+      code: "INF-304",
+      intitule: "Database Engineering",
+      departement: "Computer Science",
     },
   });
 
