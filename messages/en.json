@@ -1,0 +1,49 @@
+{
+  "Brand": {
+    "title": "PUI Pédagogie",
+    "subtitle": "University Portal",
+    "portalTitle": "PUI — Pédagogie Portal",
+    "portalSubtitle": "Sign in to access your university timetable, attendance, and resources"
+  },
+  "Navigation": {
+    "loggedInAs": "Logged in as:",
+    "timetable": "Timetable",
+    "mySchedule": "My Schedule",
+    "attendance": "Attendance",
+    "attendanceQr": "Attendance (QR)",
+    "attendanceHistory": "Attendance History",
+    "resources": "Resources",
+    "wishes": "Fiches de vœux",
+    "emailOutbox": "Email Outbox",
+    "deanOverview": "Dean Overview",
+    "exclusionRequests": "Exclusion Requests",
+    "logout": "Logout",
+    "language": "Language",
+    "theme": "Theme",
+    "lightMode": "Light Mode",
+    "darkMode": "Dark Mode"
+  },
+  "Login": {
+    "emailLabel": "University Email",
+    "emailPlaceholder": "e.g. n1@pui.edu, teacher@pui.edu, student@pui.edu",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter any password",
+    "signIn": "Sign In",
+    "quickDemo": "Quick Demo Credentials",
+    "n1Head": "N1 Head",
+    "teacher": "Teacher",
+    "student": "Student",
+    "dean": "Dean (N2)",
+    "rectorate": "Rectorate (N3)",
+    "missingCredentials": "Please enter both email and password.",
+    "unrecognizedRole": "Unrecognized role. Use an email containing 'n1', 'n2'/'dean', 'n3', 'teacher', or 'student'."
+  },
+  "Common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "refresh": "Refresh",
+    "delete": "Delete",
+    "edit": "Edit",
+    "loading": "Loading..."
+  }
+}

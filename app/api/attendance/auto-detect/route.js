@@ -1,43 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendNotification } from "@/lib/notifications";
-
-const DAY_NAMES = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
-
-function parseStartTimeMinutes(timeStr) {
-  if (!timeStr || typeof timeStr !== "string") return null;
-  const startPart = timeStr.split("-")[0]?.trim();
-  const match = /^(\d{1,2}):(\d{2})$/.exec(startPart || "");
-  if (!match) return null;
-
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  if (
-    !Number.isInteger(hours) ||
-    !Number.isInteger(minutes) ||
-    hours < 0 ||
-    hours > 23 ||
-    minutes < 0 ||
-    minutes > 59
-  ) {
-    return null;
-  }
-  return hours * 60 + minutes;
-}
+import { parseSessionTimeRange } from "@/lib/sessionTime";
+import { getServerNowInAlgiers } from "@/lib/demoClockServer";
 
 export async function POST() {
   try {
-    const now = new Date();
-    const todayName = DAY_NAMES[now.getDay()];
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    const now = await getServerNowInAlgiers();
+    const todayName = now.dayName;
+    const currentMinutes = now.minutes;
 
     const [todayPublished, n1User] = await Promise.all([
       prisma.session.findMany({
@@ -63,7 +34,7 @@ export async function POST() {
     let detectedCount = 0;
 
     for (const sess of todayPublished) {
-      const startMinutes = parseStartTimeMinutes(sess.time);
+      const { startMinutes } = parseSessionTimeRange(sess.time);
       if (startMinutes === null) continue;
 
       const hasAttendanceSession = (sess.attendanceSessions?.length || 0) > 0;

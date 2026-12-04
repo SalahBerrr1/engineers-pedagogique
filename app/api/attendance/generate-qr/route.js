@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSessionAttendanceWindowState } from "@/lib/session-window";
-import { sendNotification } from "@/lib/notifications";
+import { classifySession } from "@/lib/sessionTime";
+import { getServerNowInAlgiers } from "@/lib/demoClockServer";
 
 function generateShortToken() {
   return crypto.randomBytes(4).toString("hex").slice(0, 6).toUpperCase();
@@ -35,8 +35,9 @@ export async function POST(request) {
     if (session.status === "TEACHER_ABSENT") {
       return NextResponse.json(
         {
+          code: "TEACHER_ABSENT",
           error:
-            "This session has been marked as absent because you are more than 15 minutes late. Please contact the Department Head to regularize.",
+            "This session has been marked as absent. Please contact the Department Head to regularize.",
         },
         { status: 403 }
       );
@@ -49,61 +50,37 @@ export async function POST(request) {
     });
 
     if (!existingOpen) {
-      const windowState = getSessionAttendanceWindowState(session);
+      const now = await getServerNowInAlgiers();
+      const classification = classifySession(session, now);
+
+      if (classification === "UPCOMING_LATER") {
+        return NextResponse.json(
+          {
+            code: "SESSION_NOT_STARTED",
+            error: `This session has not started yet. It starts on ${session.day || "the scheduled day"} at ${session.time || "the scheduled time"}.`,
+          },
+          { status: 403 }
+        );
+      }
 
       if (
-        windowState.state === "UPCOMING" ||
-        windowState.state === "UPCOMING_TODAY"
+        classification === "ENDED" ||
+        classification === "EARLIER_THIS_WEEK"
       ) {
         return NextResponse.json(
           {
-            error:
-              "Attendance has not started yet. QR generation is only allowed on the scheduled day within 15 minutes of the start time.",
+            code: "SESSION_ENDED",
+            error: "This session has already ended.",
           },
           { status: 403 }
         );
       }
 
-      if (windowState.state === "PAST") {
+      if (classification !== "IN_PROGRESS") {
         return NextResponse.json(
           {
-            error:
-              "Attendance window expired. This session was scheduled for a previous day.",
-          },
-          { status: 403 }
-        );
-      }
-
-      if (windowState.state === "EXPIRED") {
-        if (windowState.isToday) {
-          const n1User = await prisma.user.findFirst({
-            where: { role: "N1" },
-            select: { id: true, email: true },
-            orderBy: { id: "asc" },
-          });
-          const teacherName = session.teacher?.name || "Unknown Teacher";
-          const moduleName =
-            session.module?.name || `Module #${session.moduleId}`;
-          const timeLabel = session.time || "Scheduled Time";
-
-          await prisma.session.update({
-            where: { id: session.id },
-            data: { status: "TEACHER_ABSENT" },
-          });
-          if (n1User?.email) {
-            await sendNotification(
-              "TEACHER_ABSENT",
-              n1User.email,
-              "Teacher Absence Detected",
-              `Alert: Teacher ${teacherName} missed the 15-minute roll call window for ${moduleName} at ${timeLabel}.`
-            );
-          }
-        }
-
-        return NextResponse.json(
-          {
-            error:
-              "Attendance window expired. You are more than 15 minutes late. The session will be marked as TEACHER_ABSENT.",
+            code: "SESSION_NOT_IN_PROGRESS",
+            error: "QR generation is only allowed while the session is in progress.",
           },
           { status: 403 }
         );

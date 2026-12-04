@@ -410,3 +410,10 @@ model JournalAudit {
   details  Json?
   creeLe   DateTime     @default(now())
 }
+
+model DemoClock {
+  id        Int      @id @default(autoincrement())
+  day       String?
+  time      String?
+  updatedAt DateTime @updatedAt
+}

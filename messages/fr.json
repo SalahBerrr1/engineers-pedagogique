@@ -1,0 +1,49 @@
+{
+  "Brand": {
+    "title": "PUI Pédagogie",
+    "subtitle": "Portail Universitaire",
+    "portalTitle": "PUI — Portail Pédagogique",
+    "portalSubtitle": "Connectez-vous pour accéder à votre emploi du temps, vos présences et vos ressources"
+  },
+  "Navigation": {
+    "loggedInAs": "Connecté en tant que :",
+    "timetable": "Emploi du temps",
+    "mySchedule": "Mon Emploi du temps",
+    "attendance": "Présences",
+    "attendanceQr": "Présences (QR)",
+    "attendanceHistory": "Historique des présences",
+    "resources": "Ressources",
+    "wishes": "Fiches de vœux",
+    "emailOutbox": "Boîte d'envoi",
+    "deanOverview": "Tableau du Doyen",
+    "exclusionRequests": "Demandes d'exclusion",
+    "logout": "Déconnexion",
+    "language": "Langue",
+    "theme": "Thème",
+    "lightMode": "Mode Clair",
+    "darkMode": "Mode Sombre"
+  },
+  "Login": {
+    "emailLabel": "Email Universitaire",
+    "emailPlaceholder": "ex. n1@pui.edu, teacher@pui.edu, student@pui.edu",
+    "passwordLabel": "Mot de passe",
+    "passwordPlaceholder": "Entrez un mot de passe",
+    "signIn": "Se connecter",
+    "quickDemo": "Comptes de démonstration",
+    "n1Head": "Chef Dép. (N1)",
+    "teacher": "Enseignant",
+    "student": "Étudiant",
+    "dean": "Doyen (N2)",
+    "rectorate": "Rectorat (N3)",
+    "missingCredentials": "Veuillez saisir votre email et votre mot de passe.",
+    "unrecognizedRole": "Rôle non reconnu. Utilisez un email contenant 'n1', 'n2'/'dean', 'n3', 'teacher' ou 'student'."
+  },
+  "Common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "refresh": "Actualiser",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "loading": "Chargement..."
+  }
+}

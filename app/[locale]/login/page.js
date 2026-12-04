@@ -1,10 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function LoginPage() {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useTranslations("Login");
+  const tBrand = useTranslations("Brand");
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -35,9 +42,7 @@ export default function LoginPage() {
     }
 
     if (!role) {
-      setError(
-        "Unrecognized role. Use an email containing 'n1', 'n2'/'dean', 'n3', 'teacher', or 'student'."
-      );
+      setError(t("unrecognizedRole"));
       return;
     }
 
@@ -48,7 +53,7 @@ export default function LoginPage() {
     localStorage.setItem("pui_role", role);
     localStorage.setItem("pui_email", normalizedEmail);
 
-    router.push(redirectPath);
+    router.push(`/${locale}${redirectPath}`);
   };
 
   const handleSubmit = (e) => {
@@ -57,7 +62,7 @@ export default function LoginPage() {
 
     const normalizedEmail = email.trim().toLowerCase();
     if (!normalizedEmail || !password) {
-      setError("Please enter both email and password.");
+      setError(t("missingCredentials"));
       return;
     }
 
@@ -74,7 +79,13 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50/60 to-slate-100 px-4 py-12">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50/60 to-slate-100 px-4 py-12 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+      {/* Top-end Language & Theme Controls */}
+      <div className="absolute end-4 top-4 flex items-center gap-2">
+        <LanguageSwitcher />
+        <ThemeToggle />
+      </div>
+
       <div className="w-full max-w-md">
         {/* Brand Header */}
         <div className="mb-8 text-center">
@@ -93,19 +104,19 @@ export default function LoginPage() {
               />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            PUI — Pédagogie Portal
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            {tBrand("portalTitle")}
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Sign in to access your university timetable, attendance, and resources
+          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+            {tBrand("portalSubtitle")}
           </p>
         </div>
 
         {/* Login Card */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
           <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300">
                 {error}
               </div>
             )}
@@ -113,9 +124,9 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="email"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
+                className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
               >
-                University Email
+                {t("emailLabel")}
               </label>
               <input
                 id="email"
@@ -123,17 +134,17 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="e.g. n1@pui.edu, teacher@pui.edu, student@pui.edu"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                placeholder={t("emailPlaceholder")}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
             </div>
 
             <div>
               <label
                 htmlFor="password"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
+                className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
               >
-                Password
+                {t("passwordLabel")}
               </label>
               <input
                 id="password"
@@ -141,8 +152,8 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter any password"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                placeholder={t("passwordPlaceholder")}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
             </div>
 
@@ -150,52 +161,52 @@ export default function LoginPage() {
               type="submit"
               className="w-full cursor-pointer rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 active:scale-[0.99]"
             >
-              Sign In
+              {t("signIn")}
             </button>
           </form>
 
           {/* Quick Demo Role Switcher */}
-          <div className="mt-6 border-t border-slate-100 pt-5">
+          <div className="mt-6 border-t border-slate-100 pt-5 dark:border-slate-800">
             <p className="mb-3 text-center text-xs font-medium uppercase tracking-wider text-slate-400">
-              Quick Demo Credentials
+              {t("quickDemo")}
             </p>
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => fillDemoAccount("n1@pui.edu")}
-                className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
-                N1 Head
+                {t("n1Head")}
               </button>
               <button
                 type="button"
                 onClick={() => fillDemoAccount("teacher@pui.edu")}
-                className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
-                Teacher
+                {t("teacher")}
               </button>
               <button
                 type="button"
                 onClick={() => fillDemoAccount("student@pui.edu")}
-                className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
-                Student
+                {t("student")}
               </button>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => fillDemoAccount("dean@pui.edu", true)}
-                className="cursor-pointer rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-2 text-xs font-semibold text-amber-800 transition hover:border-amber-300 hover:bg-amber-100"
+                className="cursor-pointer rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-2 text-xs font-semibold text-amber-800 transition hover:border-amber-300 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
               >
-                Dean (N2)
+                {t("dean")}
               </button>
               <button
                 type="button"
                 onClick={() => fillDemoAccount("n3@pui.edu", true)}
-                className="cursor-pointer rounded-lg border border-purple-200 bg-purple-50/70 px-2.5 py-2 text-xs font-semibold text-purple-800 transition hover:border-purple-300 hover:bg-purple-100"
+                className="cursor-pointer rounded-lg border border-purple-200 bg-purple-50/70 px-2.5 py-2 text-xs font-semibold text-purple-800 transition hover:border-purple-300 hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-950/50 dark:text-purple-200"
               >
-                Rectorate (N3)
+                {t("rectorate")}
               </button>
             </div>
           </div>

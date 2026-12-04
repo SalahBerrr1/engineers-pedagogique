@@ -5,30 +5,21 @@ import { useSearchParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import toast from "react-hot-toast";
 import {
-  getSessionAttendanceWindowState,
-  parseClockMinutes,
-} from "@/lib/session-window";
-
-const DAYS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
-
-function getSessionDayIndex(day) {
-  const exact = DAYS.indexOf(day);
-  if (exact !== -1) return exact;
-  const lower = String(day || "").trim().toLowerCase();
-  return DAYS.findIndex((d) => d.toLowerCase() === lower);
-}
+  ACADEMIC_DAYS,
+  classifySession,
+  getDayIndex,
+  getNowInAlgiers,
+  parseSessionTimeRange,
+} from "@/lib/sessionTime";
 
 function getSessionStartMinutes(timeStr) {
-  const startPart = String(timeStr || "").split("-")[0]?.trim();
-  return parseClockMinutes(startPart) ?? 9999;
+  return parseSessionTimeRange(timeStr).startMinutes ?? 9999;
+}
+
+function formatClockMinutes(mins) {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
 function TeacherAttendanceContent() {
@@ -47,6 +38,13 @@ function TeacherAttendanceContent() {
   const [isGeneratingQr, setIsGeneratingQr] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [absentSessionWarning, setAbsentSessionWarning] = useState(null);
+
+  // Demo Clock state
+  const [demoClockEnabled, setDemoClockEnabled] = useState(false);
+  const [currentNow, setCurrentNow] = useState(() => getNowInAlgiers());
+  const [simDay, setSimDay] = useState("Sunday");
+  const [simTime, setSimTime] = useState("08:15");
+  const [isSavingClock, setIsSavingClock] = useState(false);
 
   const fetchLiveAttendance = useCallback(async (sessionId) => {
     try {
@@ -117,12 +115,39 @@ function TeacherAttendanceContent() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/sessions", { headers: { "x-user-role": "TEACHER" } })
-      .then((r) => r.json())
-      .then((data) => {
+    Promise.all([
+      fetch("/api/sessions", { headers: { "x-user-role": "TEACHER" } }).then((r) =>
+        r.json()
+      ),
+      fetch("/api/demo-clock")
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ])
+      .then(([data, clockData]) => {
         if (!active) return;
         const list = Array.isArray(data) ? data : [];
         setSessions(list);
+
+        if (clockData) {
+          setDemoClockEnabled(Boolean(clockData.enabled));
+          if (clockData.now) {
+            setCurrentNow(clockData.now);
+          }
+          if (clockData.day) {
+            setSimDay(clockData.day);
+          } else if (
+            clockData.now?.dayName &&
+            ACADEMIC_DAYS.includes(clockData.now.dayName)
+          ) {
+            setSimDay(clockData.now.dayName);
+          }
+          if (clockData.time) {
+            setSimTime(clockData.time);
+          } else if (typeof clockData.now?.minutes === "number") {
+            setSimTime(formatClockMinutes(clockData.now.minutes));
+          }
+        }
+
         if (initialSessionId) {
           const found = list.find((s) => String(s.id) === String(initialSessionId));
           if (found) {
@@ -141,6 +166,51 @@ function TeacherAttendanceContent() {
       active = false;
     };
   }, [initialSessionId, generateQrForSession]);
+
+  const handleSetDemoClock = async (e) => {
+    e.preventDefault();
+    setIsSavingClock(true);
+    try {
+      const res = await fetch("/api/demo-clock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ day: simDay, time: simTime }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to set simulated time.");
+      }
+      if (data.now) setCurrentNow(data.now);
+      toast.success(`Demo clock set to ${simDay} ${simTime} (Algiers).`);
+      window.location.reload();
+    } catch (err) {
+      toast.error(err.message || "Unable to update demo clock.");
+    } finally {
+      setIsSavingClock(false);
+    }
+  };
+
+  const handleResetDemoClock = async () => {
+    setIsSavingClock(true);
+    try {
+      const res = await fetch("/api/demo-clock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reset: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to reset demo clock.");
+      }
+      if (data.now) setCurrentNow(data.now);
+      toast.success("Demo clock reset to real Algiers time.");
+      window.location.reload();
+    } catch (err) {
+      toast.error(err.message || "Unable to reset demo clock.");
+    } finally {
+      setIsSavingClock(false);
+    }
+  };
 
   // 20-second countdown timer + auto-regenerate at 0
   useEffect(() => {
@@ -284,32 +354,52 @@ function TeacherAttendanceContent() {
   const activeSessions = sessions
     .filter((s) => s.status !== "CANCELLED" && s.status !== "UNASSIGNED")
     .sort((a, b) => {
-      const dayDiff = getSessionDayIndex(a.day) - getSessionDayIndex(b.day);
+      const dayDiff = getDayIndex(a.day) - getDayIndex(b.day);
       if (dayDiff !== 0) return dayDiff;
       return getSessionStartMinutes(a.time) - getSessionStartMinutes(b.time);
     });
 
-  const todayIndex = new Date().getDay();
+  const classifiedSessions = activeSessions.map((session) => ({
+    session,
+    classification: classifySession(session, currentNow),
+    dayIndex: getDayIndex(session.day),
+  }));
+
   const sessionGroups = [
     {
-      title: "Today's Sessions",
-      items: activeSessions.filter(
-        (s) => getSessionDayIndex(s.day) === todayIndex
+      title: "In Progress Now",
+      items: classifiedSessions.filter(
+        ({ session, classification }) =>
+          classification === "IN_PROGRESS" &&
+          session.status !== "TEACHER_ABSENT"
       ),
     },
     {
-      title: "Upcoming Sessions",
-      items: activeSessions.filter((s) => {
-        const idx = getSessionDayIndex(s.day);
-        return idx === -1 || idx > todayIndex;
-      }),
+      title: "Today (Upcoming)",
+      items: classifiedSessions.filter(
+        ({ session, classification, dayIndex }) =>
+          classification === "UPCOMING_LATER" &&
+          dayIndex === currentNow.weekdayIndex &&
+          session.status !== "TEACHER_ABSENT"
+      ),
     },
     {
-      title: "Past Sessions",
-      items: activeSessions.filter((s) => {
-        const idx = getSessionDayIndex(s.day);
-        return idx !== -1 && idx < todayIndex;
-      }),
+      title: "Later This Week",
+      items: classifiedSessions.filter(
+        ({ session, classification, dayIndex }) =>
+          classification === "UPCOMING_LATER" &&
+          dayIndex !== currentNow.weekdayIndex &&
+          session.status !== "TEACHER_ABSENT"
+      ),
+    },
+    {
+      title: "Earlier This Week / Ended",
+      items: classifiedSessions.filter(
+        ({ session, classification }) =>
+          classification === "ENDED" ||
+          classification === "EARLIER_THIS_WEEK" ||
+          session.status === "TEACHER_ABSENT"
+      ),
     },
   ].filter((group) => group.items.length > 0);
 
@@ -336,6 +426,70 @@ function TeacherAttendanceContent() {
         )}
       </div>
 
+      {/* Demo Clock Widget (Visible when DEMO_CLOCK_ENABLED=true) */}
+      {demoClockEnabled && (
+        <section className="no-print rounded-2xl border border-amber-300 bg-amber-50/80 p-4 shadow-sm">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center rounded-full bg-amber-200 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                  Demo Clock
+                </span>
+                <span className="text-xs font-semibold text-amber-900">
+                  Current Algiers Time: {currentNow.dayName}{" "}
+                  {formatClockMinutes(currentNow.minutes)}
+                  {currentNow.isSimulated ? " (Simulated)" : " (Live)"}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-amber-800">
+                Simulate any academic day and time to test live QR attendance during demos.
+              </p>
+            </div>
+
+            <form
+              onSubmit={handleSetDemoClock}
+              className="flex flex-wrap items-center gap-2"
+            >
+              <select
+                value={simDay}
+                onChange={(e) => setSimDay(e.target.value)}
+                className="rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-amber-500 focus:outline-none"
+              >
+                {ACADEMIC_DAYS.map((dayName) => (
+                  <option key={dayName} value={dayName}>
+                    {dayName}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="time"
+                required
+                value={simTime}
+                onChange={(e) => setSimTime(e.target.value)}
+                className="rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-amber-500 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={isSavingClock}
+                className="cursor-pointer rounded-xl bg-amber-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-700 disabled:opacity-50"
+              >
+                {isSavingClock ? "Saving..." : "Set Simulated Time"}
+              </button>
+              {currentNow.isSimulated && (
+                <button
+                  type="button"
+                  disabled={isSavingClock}
+                  onClick={handleResetDemoClock}
+                  className="cursor-pointer rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50"
+                >
+                  Reset
+                </button>
+              )}
+            </form>
+          </div>
+        </section>
+      )}
+
       {/* Session Picker */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-base font-semibold text-slate-900">
@@ -358,17 +512,40 @@ function TeacherAttendanceContent() {
                   {group.title} ({group.items.length})
                 </h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {group.items.map((session) => {
+                  {group.items.map(({ session, classification, dayIndex }) => {
                     const isSelected = activeSession?.id === session.id;
-                    const windowState = getSessionAttendanceWindowState(session);
-                    const badgeStyles =
-                      windowState.tone === "green"
-                        ? "bg-emerald-100 text-emerald-700"
-                        : windowState.tone === "red"
-                          ? "bg-red-100 text-red-700"
-                          : windowState.tone === "blue"
-                            ? "bg-blue-100 text-blue-700"
-                            : "bg-slate-200 text-slate-600";
+                    const isTeacherAbsent = session.status === "TEACHER_ABSENT";
+                    const canTakeAttendance =
+                      classification === "IN_PROGRESS" && !isTeacherAbsent;
+
+                    let badgeText = "Upcoming";
+                    let badgeStyles = "bg-blue-100 text-blue-700";
+                    let disabledLabel = `Starts on ${session.day || "Scheduled Day"}`;
+
+                    if (isTeacherAbsent) {
+                      badgeText = "TEACHER_ABSENT";
+                      badgeStyles = "bg-red-100 text-red-700";
+                      disabledLabel = "Marked Absent";
+                    } else if (classification === "IN_PROGRESS") {
+                      badgeText = "In Progress";
+                      badgeStyles = "bg-emerald-100 text-emerald-700";
+                    } else if (classification === "UPCOMING_LATER") {
+                      if (dayIndex === currentNow.weekdayIndex) {
+                        badgeText = "Today (Upcoming)";
+                        disabledLabel = `Starts at ${parseSessionTimeRange(session.time).startTime || session.time}`;
+                      } else {
+                        badgeText = "Later This Week";
+                        disabledLabel = `Starts on ${session.day}`;
+                      }
+                    } else if (classification === "ENDED") {
+                      badgeText = "Ended";
+                      badgeStyles = "bg-slate-200 text-slate-600";
+                      disabledLabel = "Session Ended";
+                    } else {
+                      badgeText = "Earlier This Week";
+                      badgeStyles = "bg-slate-200 text-slate-600";
+                      disabledLabel = "Earlier This Week";
+                    }
 
                     return (
                       <div
@@ -387,7 +564,7 @@ function TeacherAttendanceContent() {
                             <span
                               className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badgeStyles}`}
                             >
-                              {windowState.badge}
+                              {badgeText}
                             </span>
                           </div>
                           <p className="mt-1 text-xs text-slate-500">
@@ -398,19 +575,19 @@ function TeacherAttendanceContent() {
 
                         <button
                           type="button"
-                          disabled={isGeneratingQr || !windowState.canTakeAttendance}
+                          disabled={isGeneratingQr || !canTakeAttendance}
                           onClick={() => generateQrForSession(session)}
                           className={`mt-3 w-full rounded-lg px-3 py-2 text-xs font-semibold transition ${
-                            windowState.canTakeAttendance
+                            canTakeAttendance
                               ? "cursor-pointer bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
                               : "cursor-not-allowed bg-slate-100 text-slate-400"
                           }`}
                         >
-                          {windowState.canTakeAttendance
+                          {canTakeAttendance
                             ? isSelected
                               ? "Active QR Session"
                               : "Take Attendance"
-                            : windowState.label}
+                            : disabledLabel}
                         </button>
                       </div>
                     );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
@@ -13,6 +14,7 @@ const ROLE_REDIRECTS = {
 
 export default function DeanDashboardPage() {
   const router = useRouter();
+  const locale = useLocale();
   const [authorized, setAuthorized] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -85,7 +87,7 @@ export default function DeanDashboardPage() {
     const email = localStorage.getItem("pui_email") || "dean@pui.edu";
 
     if (role !== "DEAN" && role !== "N2") {
-      router.replace(ROLE_REDIRECTS[role] || "/login");
+      router.replace(`/${locale}${ROLE_REDIRECTS[role] || "/login"}`);
       return;
     }
 
@@ -122,7 +124,7 @@ export default function DeanDashboardPage() {
     return () => {
       active = false;
     };
-  }, [router, loadDeanData]);
+  }, [router, locale, loadDeanData]);
 
   const handleSaveAttribution = async (roomId) => {
     const departmentId = selectedDepartments[roomId];

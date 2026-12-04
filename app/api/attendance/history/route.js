@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import {
-  getLocalDayAndMinutes,
-  getSessionAttendanceWindowState,
-  parseClockMinutes,
-} from "@/lib/session-window";
+import { classifySession } from "@/lib/sessionTime";
+import { getServerNowInAlgiers } from "@/lib/demoClockServer";
 
 export async function GET(request) {
   try {
@@ -55,31 +52,18 @@ export async function GET(request) {
       orderBy: { id: "desc" },
     });
 
-    const now = new Date();
-    const { currentMinutes } = getLocalDayAndMinutes(now);
+    const now = await getServerNowInAlgiers();
 
     const pastSessions = sessions
       .filter((sess) => {
-        const windowState = getSessionAttendanceWindowState(sess, now);
-        if (windowState.state === "PAST") return true;
-
-        const hasClosedAttendance = sess.attendanceSessions.some(
-          (a) => a.status === "CLOSED"
-        );
-        if (hasClosedAttendance) return true;
-
-        if (windowState.isToday) {
-          const parts = String(sess.time || "").split("-").map((s) => s.trim());
-          const endMinutes = parseClockMinutes(parts[parts.length - 1]);
-          if (endMinutes !== null && currentMinutes > endMinutes) {
-            return true;
-          }
-          if (windowState.state === "EXPIRED") {
-            return true;
-          }
+        const classification = classifySession(sess, now);
+        if (
+          classification === "ENDED" ||
+          classification === "EARLIER_THIS_WEEK"
+        ) {
+          return true;
         }
-
-        return false;
+        return sess.attendanceSessions.some((a) => a.status === "CLOSED");
       })
       .map((sess) => {
         const latestAtt = sess.attendanceSessions[0] || null;

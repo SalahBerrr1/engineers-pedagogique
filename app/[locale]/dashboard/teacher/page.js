@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useLocale } from "next-intl";
 import toast from "react-hot-toast";
 
 const SESSION_STATUS_STYLES = {
@@ -13,6 +14,7 @@ const SESSION_STATUS_STYLES = {
 };
 
 export default function TeacherDashboardPage() {
+  const locale = useLocale();
   const [sessions, setSessions] = useState([]);
   const [loadingSessions, setLoadingSessions] = useState(true);
   const [cancellingId, setCancellingId] = useState(null);
@@ -182,7 +184,7 @@ export default function TeacherDashboardPage() {
                             </span>
                           ) : (
                             <Link
-                              href={`/dashboard/teacher/attendance?sessionId=${session.id}`}
+                              href={`/${locale}/dashboard/teacher/attendance?sessionId=${session.id}`}
                               className="rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
                             >
                               Take Attendance
