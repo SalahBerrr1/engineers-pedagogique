@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 
 const SESSION_STATUS_STYLES = {
@@ -15,6 +15,7 @@ const SESSION_STATUS_STYLES = {
 
 export default function TeacherDashboardPage() {
   const locale = useLocale();
+  const t = useTranslations("TeacherDashboard");
   const [sessions, setSessions] = useState([]);
   const [loadingSessions, setLoadingSessions] = useState(true);
   const [cancellingId, setCancellingId] = useState(null);
@@ -84,10 +85,10 @@ export default function TeacherDashboardPage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Teacher Portal · My Schedule
+          {t("title")}
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          View your assigned weekly classes, launch QR attendance for a session, or declare an absence for makeup scheduling.
+          {t("subtitle")}
         </p>
       </div>
 
@@ -99,10 +100,10 @@ export default function TeacherDashboardPage() {
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              My Scheduled Sessions ({sessions.length})
+              {t("scheduledSessions")} ({sessions.length})
             </h2>
             <p className="text-xs text-slate-500">
-              Click &quot;Take Attendance&quot; on any active session to open the live QR check-in page.
+              {t("hint")}
             </p>
           </div>
           <button
@@ -110,30 +111,30 @@ export default function TeacherDashboardPage() {
             onClick={fetchSessions}
             className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
           >
-            Refresh
+            {t("refresh")}
           </button>
         </div>
 
         {loadingSessions ? (
           <div className="flex items-center justify-center gap-3 py-10 text-sm text-slate-500">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
-            Loading your schedule...
+            {t("loading")}
           </div>
         ) : sessions.length === 0 ? (
           <div className="py-10 text-center text-sm text-slate-500">
-            No scheduled sessions found.
+            {t("empty")}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-6 py-3.5">Module</th>
-                  <th className="px-6 py-3.5">Room</th>
-                  <th className="px-6 py-3.5">Day</th>
-                  <th className="px-6 py-3.5">Time</th>
-                  <th className="px-6 py-3.5">Status</th>
-                  <th className="px-6 py-3.5 text-right">Actions</th>
+                  <th className="px-6 py-3.5">{t("module")}</th>
+                  <th className="px-6 py-3.5">{t("room")}</th>
+                  <th className="px-6 py-3.5">{t("day")}</th>
+                  <th className="px-6 py-3.5">{t("time")}</th>
+                  <th className="px-6 py-3.5">{t("status")}</th>
+                  <th className="px-6 py-3.5 text-right">{t("actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -180,14 +181,14 @@ export default function TeacherDashboardPage() {
                               }
                               className="cursor-not-allowed rounded-xl bg-slate-100 px-3.5 py-1.5 text-xs font-semibold text-slate-400"
                             >
-                              Take Attendance
+                              {t("takeAttendance")}
                             </span>
                           ) : (
                             <Link
                               href={`/${locale}/dashboard/teacher/attendance?sessionId=${session.id}`}
                               className="rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
                             >
-                              Take Attendance
+                              {t("takeAttendance")}
                             </Link>
                           )}
 
@@ -204,8 +205,8 @@ export default function TeacherDashboardPage() {
                             {cancellingId === session.id
                               ? "..."
                               : isCancelled
-                                ? "Cancelled"
-                                : "Declare Absence"}
+                                ? t("cancelled")
+                                : t("declareAbsence")}
                           </button>
                         </div>
                       </td>

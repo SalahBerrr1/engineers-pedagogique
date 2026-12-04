@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 const LANGUAGE_OPTIONS = [
   { code: "en", label: "English" },
   { code: "fr", label: "Français" },
-  { code: "ar", label: "العربية" },
 ];
 
 export function LanguageSwitcher({ className = "" }) {
@@ -17,7 +16,7 @@ export function LanguageSwitcher({ className = "" }) {
   const handleLocaleChange = (nextLocale) => {
     if (nextLocale === locale) return;
     const segments = (pathname || "/").split("/");
-    if (segments.length > 1 && ["en", "fr", "ar"].includes(segments[1])) {
+    if (segments.length > 1 && ["en", "fr"].includes(segments[1])) {
       segments[1] = nextLocale;
     } else {
       segments.splice(1, 0, nextLocale);

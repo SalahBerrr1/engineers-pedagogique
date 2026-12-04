@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 
 const STUDENT_TIMETABLE = [
@@ -44,6 +45,7 @@ const JUSTIFICATION_LABELS = {
 };
 
 export default function StudentDashboardPage() {
+  const t = useTranslations("StudentDashboard");
   const [resources, setResources] = useState([]);
   const [loadingResources, setLoadingResources] = useState(true);
   const [absenceData, setAbsenceData] = useState({
@@ -215,13 +217,13 @@ export default function StudentDashboardPage() {
       <div className="flex flex-col gap-4 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-600 to-blue-700 p-6 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
           <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-0.5 text-xs font-semibold text-blue-50">
-            Student Portal · Computer Engineering
+            {t("badge")}
           </span>
           <h1 className="mt-2 text-2xl font-bold tracking-tight">
-            Student Portal
+            {t("title")}
           </h1>
           <p className="mt-1 text-sm text-blue-100">
-            View your weekly timetable, check in with QR attendance, and download course materials.
+            {t("subtitle")}
           </p>
         </div>
 
@@ -235,7 +237,7 @@ export default function StudentDashboardPage() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z" />
             <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z" />
           </svg>
-          Scan Attendance QR Code
+          {t("scanQr")}
         </button>
       </div>
 
@@ -245,7 +247,7 @@ export default function StudentDashboardPage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-base font-semibold text-slate-900">
-                Attendance Overview
+                {t("attendanceOverview")}
               </h2>
               <p className="text-sm text-slate-500">
                 Presences: {presentCount} / {totalSessions} sessions ({presencePct}%) ·{" "}
@@ -256,10 +258,10 @@ export default function StudentDashboardPage() {
             </div>
             <span className={`text-sm font-bold ${metricTextColor}`}>
               {absentCount >= 5
-                ? "Critical Absence Threshold"
+                ? t("criticalThreshold")
                 : presencePct > 80
-                  ? "Good Standing"
-                  : "Attendance Warning (< 80%)"}
+                  ? t("goodStanding")
+                  : t("attendanceWarning")}
             </span>
           </div>
           <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-slate-100">
@@ -308,10 +310,10 @@ export default function StudentDashboardPage() {
       >
         <div className="mb-4">
           <h2 className="text-lg font-semibold text-slate-900">
-            My Absences &amp; Justifications
+            {t("myAbsences")}
           </h2>
           <p className="text-sm text-slate-500">
-            Click an absence to view session details and submit a justification within 3 working days (Sun–Thu).
+            {t("absencesHint")}
           </p>
         </div>
 
@@ -322,7 +324,7 @@ export default function StudentDashboardPage() {
           </div>
         ) : absences.length === 0 ? (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-6 text-center text-sm font-medium text-emerald-800">
-            No absences recorded. Keep up the great attendance!
+            {t("noAbsences")}
           </div>
         ) : (
           <div className="space-y-3">
@@ -517,10 +519,10 @@ export default function StudentDashboardPage() {
       >
         <div className="border-b border-slate-200 px-6 py-4">
           <h2 className="text-lg font-semibold text-slate-900">
-            My Group Timetable
+            {t("timetableTitle")}
           </h2>
           <p className="text-sm text-slate-500">
-            Read-only schedule for the current week
+            {t("timetableSubtitle")}
           </p>
         </div>
         <div className="overflow-x-auto">
@@ -577,10 +579,10 @@ export default function StudentDashboardPage() {
       >
         <div className="mb-4">
           <h2 className="text-lg font-semibold text-slate-900">
-            Course Materials
+            {t("materialsTitle")}
           </h2>
           <p className="text-sm text-slate-500">
-            Protected lecture notes, TD sheets, and lab guides for your enrolled modules
+            {t("materialsSubtitle")}
           </p>
         </div>
 
@@ -591,7 +593,7 @@ export default function StudentDashboardPage() {
           </div>
         ) : resources.length === 0 ? (
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500">
-            No course materials available for your group yet.
+            {t("noMaterials")}
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -631,7 +633,7 @@ export default function StudentDashboardPage() {
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
                   </svg>
-                  Download
+                  {t("download")}
                 </button>
               </div>
             ))}

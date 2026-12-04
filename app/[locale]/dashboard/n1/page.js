@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import {
   ALL_WEEK_DAYS,
@@ -35,6 +36,7 @@ async function fetchJson(url) {
 }
 
 export default function N1DashboardPage() {
+  const t = useTranslations("N1Dashboard");
   const [activeTab, setActiveTab] = useState("manual");
   const [sessions, setSessions] = useState([]);
   const [modules, setModules] = useState([]);
@@ -1291,10 +1293,10 @@ export default function N1DashboardPage() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Department Head Dashboard (N1)
+            {t("title")}
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Manage global timetable settings, teaching assignments, and strict weekly scheduling.
+            {t("subtitle")}
           </p>
         </div>
         <span className="inline-flex w-fit items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
@@ -1305,9 +1307,9 @@ export default function N1DashboardPage() {
       {/* 3-Way Timetable Mode Switcher (RG-02 / E-00) */}
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
         {[
-          { id: "NORMAL", label: "Normal Timetable" },
-          { id: "RAMADAN", label: "Ramadan Timetable" },
-          { id: "EXAM", label: "Exam Timetable" },
+          { id: "NORMAL", label: t("modes.normal") },
+          { id: "RAMADAN", label: t("modes.ramadan") },
+          { id: "EXAM", label: t("modes.exam") },
         ].map((m) => (
           <button
             key={m.id}
@@ -1329,16 +1331,16 @@ export default function N1DashboardPage() {
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              Timetable Settings ({currentMode})
+              {t("settings.title")} ({currentMode})
             </h2>
             <p className="text-xs text-slate-500">
-              Global constraints applied to manual dropdowns, weekly capacity, and the AI solver.
+              {t("settings.subtitle")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex w-fit items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-              {availableTimeSlots.length} slot(s) / day
-              {currentMode === "NORMAL" ? " (Read-only)" : ""}
+              {availableTimeSlots.length} {t("settings.slotsPerDay")}
+              {currentMode === "NORMAL" ? ` ${t("settings.readOnly")}` : ""}
             </span>
             {currentMode !== "NORMAL" && (
               <button
@@ -1346,7 +1348,7 @@ export default function N1DashboardPage() {
                 onClick={openSlotsEditorModal}
                 className="cursor-pointer rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
               >
-                Configure Time Slots
+                {t("settings.configureSlots")}
               </button>
             )}
           </div>
@@ -1356,7 +1358,7 @@ export default function N1DashboardPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">
-                Department
+                {t("settings.dept")}
               </label>
               <input
                 type="text"
@@ -1368,7 +1370,7 @@ export default function N1DashboardPage() {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">
-                Academic Year
+                {t("settings.year")}
               </label>
               <input
                 type="text"
@@ -1382,7 +1384,7 @@ export default function N1DashboardPage() {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">
-                Semester
+                {t("settings.semester")}
               </label>
               <select
                 value={config.semester}
@@ -1396,7 +1398,7 @@ export default function N1DashboardPage() {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">
-                Start Time
+                {t("settings.startTime")}
               </label>
               <input
                 type="time"
@@ -1409,7 +1411,7 @@ export default function N1DashboardPage() {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">
-                End Time
+                {t("settings.endTime")}
               </label>
               <input
                 type="time"
@@ -1424,7 +1426,7 @@ export default function N1DashboardPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">
-                Session Duration (mins)
+                {t("settings.sessionDur")}
               </label>
               <input
                 type="number"
@@ -1443,7 +1445,7 @@ export default function N1DashboardPage() {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">
-                Break Between Sessions (mins)
+                {t("settings.breakDur")}
               </label>
               <input
                 type="number"
@@ -1462,7 +1464,7 @@ export default function N1DashboardPage() {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">
-                Lunch Break (mins)
+                {t("settings.lunchDur")}
               </label>
               <input
                 type="number"
@@ -1482,7 +1484,7 @@ export default function N1DashboardPage() {
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="mb-1.5 text-xs font-medium text-slate-700">Working Days</p>
+              <p className="mb-1.5 text-xs font-medium text-slate-700">{t("settings.workingDays")}</p>
               <div className="flex flex-wrap gap-2">
                 {ALL_WEEK_DAYS.map((dayName) => {
                   const checked = config.workingDays.includes(dayName);
@@ -1513,7 +1515,7 @@ export default function N1DashboardPage() {
               disabled={isSavingConfig}
               className="shrink-0 cursor-pointer rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-60"
             >
-              {isSavingConfig ? "Saving..." : "Save Settings"}
+              {isSavingConfig ? t("settings.saving") : t("settings.save")}
             </button>
           </div>
         </form>
@@ -1522,7 +1524,7 @@ export default function N1DashboardPage() {
         <div className="mt-5 border-t border-slate-100 pt-4">
           <div className="mb-1.5 flex items-center justify-between text-xs font-semibold">
             <span className="text-slate-700">
-              Weekly Capacity: {sessions.length} / {maxWeeklyCapacity} slots used
+              {t("settings.weeklyCapacity")}: {sessions.length} / {maxWeeklyCapacity} {t("settings.slotsUsed")}
             </span>
             <span
               className={
@@ -1566,7 +1568,7 @@ export default function N1DashboardPage() {
                 : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >
-            Manual Entry
+            {t("tabs.manual")}
           </button>
           <button
             type="button"
@@ -1577,7 +1579,7 @@ export default function N1DashboardPage() {
                 : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >
-            <span>AI Auto-Assign</span>
+            <span>{t("tabs.ai")}</span>
             {unassignedCount > 0 && (
               <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
                 {unassignedCount}
@@ -1593,7 +1595,7 @@ export default function N1DashboardPage() {
                 : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >
-            Teaching Assignments
+            {t("tabs.assignments")}
           </button>
           <button
             type="button"
@@ -1607,7 +1609,7 @@ export default function N1DashboardPage() {
                 : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >
-            Teacher Wishes
+            {t("tabs.wishes")}
           </button>
         </div>
 
@@ -1676,17 +1678,17 @@ export default function N1DashboardPage() {
             <div>
               <div className="mb-5">
                 <h2 className="text-lg font-semibold text-slate-900">
-                  Schedule Session Manually
+                  {t("form.title")}
                 </h2>
                 <p className="text-sm text-slate-500">
-                  Assign a specific room, day, and time slot with strict room-type and capacity validation.
+                  {t("form.subtitle")}
                 </p>
               </div>
 
               <form onSubmit={handleCreateSession} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                    Module
+                    {t("form.module")}
                   </label>
                   <select
                     required
@@ -1708,7 +1710,7 @@ export default function N1DashboardPage() {
 
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                    Session Type
+                    {t("form.type")}
                   </label>
                   <select
                     value={type}
@@ -1723,7 +1725,7 @@ export default function N1DashboardPage() {
 
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                    Group
+                    {t("form.group")}
                   </label>
                   <select
                     required={type !== "CM"}
@@ -1752,7 +1754,7 @@ export default function N1DashboardPage() {
 
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                    Teacher
+                    {t("form.teacher")}
                   </label>
                   <select
                     required
@@ -1763,9 +1765,9 @@ export default function N1DashboardPage() {
                     <option value="" disabled>
                       Select a teacher
                     </option>
-                    {teachers.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
+                    {teachers.map((teacher) => (
+                      <option key={teacher.id} value={teacher.id}>
+                        {teacher.name}
                       </option>
                     ))}
                   </select>
@@ -1773,7 +1775,7 @@ export default function N1DashboardPage() {
 
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                    Day
+                    {t("form.day")}
                   </label>
                   <select
                     required
@@ -1794,7 +1796,7 @@ export default function N1DashboardPage() {
 
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                    Time
+                    {t("form.time")}
                   </label>
                   <select
                     required
@@ -1819,7 +1821,7 @@ export default function N1DashboardPage() {
 
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                    Room
+                    {t("form.room")}
                   </label>
                   <select
                     required
@@ -1848,7 +1850,7 @@ export default function N1DashboardPage() {
                     disabled={isSubmitting}
                     className="w-full cursor-pointer rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                   >
-                    {isSubmitting ? "Creating..." : "Create Session"}
+                    {isSubmitting ? t("form.submitting") : t("form.submit")}
                   </button>
                 </div>
               </form>
@@ -1946,7 +1948,7 @@ export default function N1DashboardPage() {
 
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                    Session Type
+                    {t("form.type")}
                   </label>
                   <select
                     value={type}
@@ -2273,10 +2275,10 @@ export default function N1DashboardPage() {
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-lg font-semibold text-slate-900">
-                    Teacher Wishes (Fiches de vœux)
+                    {t("wishes.title")}
                   </h2>
                   <p className="text-sm text-slate-500">
-                    Review each faculty member&apos;s top 3 preferred modules before assigning teaching loads.
+                    {t("wishes.subtitle")}
                   </p>
                 </div>
                 <button
@@ -2284,7 +2286,7 @@ export default function N1DashboardPage() {
                   onClick={fetchTeacherWishes}
                   className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                 >
-                  Refresh Wishes
+                  {t("wishes.refresh")}
                 </button>
               </div>
 
@@ -2302,10 +2304,10 @@ export default function N1DashboardPage() {
                   <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
                     <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                       <tr>
-                        <th className="px-4 py-3">Teacher Name</th>
-                        <th className="px-4 py-3">Choice 1</th>
-                        <th className="px-4 py-3">Choice 2</th>
-                        <th className="px-4 py-3">Choice 3</th>
+                        <th className="px-4 py-3">{t("wishes.teacherName")}</th>
+                        <th className="px-4 py-3">{t("wishes.choice1")}</th>
+                        <th className="px-4 py-3">{t("wishes.choice2")}</th>
+                        <th className="px-4 py-3">{t("wishes.choice3")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 bg-white">
@@ -2318,7 +2320,7 @@ export default function N1DashboardPage() {
                               </span>
                               {!tw.submitted && (
                                 <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                                  Status: Pending
+                                  {t("wishes.pending")}
                                 </span>
                               )}
                             </div>
@@ -2363,7 +2365,7 @@ export default function N1DashboardPage() {
         <div className="flex flex-col gap-3 border-b border-slate-200 px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-lg font-semibold text-slate-900">
-              Scheduled Classes ({visibleSessions.length})
+              {t("schedule.title")} ({visibleSessions.length})
             </h2>
             {/* View Toggle */}
             <div className="no-print inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
@@ -2377,7 +2379,7 @@ export default function N1DashboardPage() {
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                Calendar View
+                {t("schedule.calendarView")}
               </button>
               <button
                 type="button"
@@ -2389,7 +2391,7 @@ export default function N1DashboardPage() {
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                Table View
+                {t("schedule.tableView")}
               </button>
             </div>
           </div>
@@ -2405,7 +2407,7 @@ export default function N1DashboardPage() {
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
                 </svg>
-                Download as PDF
+                {t("schedule.downloadPdf")}
               </button>
             )}
             <button
@@ -2422,7 +2424,7 @@ export default function N1DashboardPage() {
               disabled={isClearing || loading || sessions.length === 0}
               className="cursor-pointer rounded-xl border border-red-200 bg-white px-3.5 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isClearing ? "Clearing..." : "Clear All"}
+              {isClearing ? "Clearing..." : t("schedule.clearSchedule")}
             </button>
             <button
               type="button"
@@ -2435,7 +2437,7 @@ export default function N1DashboardPage() {
               }
               className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
             >
-              {isPublishing ? "Publishing..." : "Publish Timetable"}
+              {isPublishing ? "Publishing..." : t("schedule.publishDrafts")}
             </button>
           </div>
         </div>
