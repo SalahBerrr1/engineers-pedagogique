@@ -26,11 +26,40 @@ export async function GET(request) {
         group: true,
         teacher: true,
         room: true,
+        attendanceImports: {
+          select: {
+            id: true,
+            fileName: true,
+            createdAt: true,
+            rows: { select: { status: true } },
+          },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+        },
       },
       orderBy: { id: "desc" },
     });
 
-    return NextResponse.json(sessions, { status: 200 });
+    const formatted = sessions.map((s) => {
+      const latest = s.attendanceImports?.[0] || null;
+      return {
+        ...s,
+        latestImport: latest
+          ? {
+              id: latest.id,
+              fileName: latest.fileName,
+              createdAt: latest.createdAt,
+              totalRows: latest.rows.length,
+              presentCount: latest.rows.filter((r) => r.status === "PRESENT")
+                .length,
+              absentCount: latest.rows.filter((r) => r.status === "ABSENT")
+                .length,
+            }
+          : null,
+      };
+    });
+
+    return NextResponse.json(formatted, { status: 200 });
   } catch (error) {
     console.error("GET /api/sessions error:", error);
     return NextResponse.json(

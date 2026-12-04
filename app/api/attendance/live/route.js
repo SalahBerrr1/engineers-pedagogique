@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { autoCloseAttendanceSessionIfExpired } from "@/lib/attendance";
+import {
+  autoCloseAttendanceSessionIfExpired,
+  reopenWronglyAutoClosedSessionIfActive,
+} from "@/lib/attendance";
+import { getServerNowInAlgiers } from "@/lib/demoClockServer";
+import { getAlgiersTodayBoundsUtc } from "@/lib/sessionWindow";
 
 export async function GET(request) {
   try {
@@ -16,7 +21,7 @@ export async function GET(request) {
 
     const session = await prisma.session.findUnique({
       where: { id: sessionId },
-      include: { module: true, group: true, room: true },
+      include: { module: true, group: true, room: true, teacher: true },
     });
 
     if (!session) {
@@ -30,6 +35,9 @@ export async function GET(request) {
       ? { role: "STUDENT", groupId: session.groupId }
       : { role: "STUDENT" };
 
+    const { startUtc, endUtc } = getAlgiersTodayBoundsUtc();
+    const algiersNow = await getServerNowInAlgiers();
+
     const [students, initialAttendance] = await Promise.all([
       prisma.user.findMany({
         where: studentWhere,
@@ -37,7 +45,10 @@ export async function GET(request) {
         orderBy: { name: "asc" },
       }),
       prisma.attendanceSession.findFirst({
-        where: { sessionId },
+        where: {
+          sessionId,
+          expiresAt: { gte: startUtc, lt: endUtc },
+        },
         include: { records: true },
         orderBy: { id: "desc" },
       }),
@@ -45,11 +56,23 @@ export async function GET(request) {
 
     let latestAttendance = initialAttendance;
     let autoClosedNow = false;
-    if (latestAttendance && latestAttendance.status === "OPEN") {
-      autoClosedNow = await autoCloseAttendanceSessionIfExpired({
-        ...latestAttendance,
-        session,
-      });
+
+    if (latestAttendance && latestAttendance.status === "CLOSED") {
+      const reopened = await reopenWronglyAutoClosedSessionIfActive(
+        { ...latestAttendance, session },
+        algiersNow
+      );
+      if (reopened) {
+        latestAttendance = await prisma.attendanceSession.findUnique({
+          where: { id: latestAttendance.id },
+          include: { records: true },
+        });
+      }
+    } else if (latestAttendance && latestAttendance.status === "OPEN") {
+      autoClosedNow = await autoCloseAttendanceSessionIfExpired(
+        { ...latestAttendance, session },
+        algiersNow
+      );
       if (autoClosedNow) {
         latestAttendance = await prisma.attendanceSession.findUnique({
           where: { id: latestAttendance.id },

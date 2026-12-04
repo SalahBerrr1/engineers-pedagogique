@@ -91,6 +91,8 @@ model User {
   attributedRooms     RoomAttribution[]    @relation("AttributedRooms")
   facultyId           String               @default("FAC-ENG")
   notifications       Notification[]
+  attendanceImports   AttendanceImport[]   @relation("TeacherAttendanceImports")
+  attendanceImportRows AttendanceImportRow[] @relation("StudentAttendanceImportRows")
 }
 
 model Notification {
@@ -222,6 +224,7 @@ model Session {
   room               Room?               @relation(fields: [roomId], references: [id])
   attendances        Attendance[]
   attendanceSessions AttendanceSession[]
+  attendanceImports  AttendanceImport[]
 }
 
 model AttendanceSession {
@@ -429,4 +432,26 @@ model UniversityCalendar {
   ramadanEnd   String   @default("2026-03-20")
   holidays     Json     @default("[]")
   updatedAt    DateTime @updatedAt
+}
+
+model AttendanceImport {
+  id        Int                   @id @default(autoincrement())
+  sessionId Int
+  teacherId Int
+  fileName  String
+  createdAt DateTime              @default(now())
+  session   Session               @relation(fields: [sessionId], references: [id])
+  teacher   User                  @relation("TeacherAttendanceImports", fields: [teacherId], references: [id])
+  rows      AttendanceImportRow[]
+}
+
+model AttendanceImportRow {
+  id                Int              @id @default(autoincrement())
+  importId          Int
+  studentIdentifier String
+  studentName       String
+  status            AttendanceStatus
+  studentId         Int?
+  attendanceImport  AttendanceImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+  student           User?            @relation("StudentAttendanceImportRows", fields: [studentId], references: [id])
 }

@@ -1,24 +1,30 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
+import { AttendanceExportButtons } from "@/components/AttendanceExportButtons";
 
 export default function N1AttendancePage() {
+  const tExport = useTranslations("AttendanceImportExport");
   const [justifications, setJustifications] = useState([]);
   const [alerts, setAlerts] = useState([]);
+  const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [rejectModalItem, setRejectModalItem] = useState(null);
   const [rejectReason, setRejectReason] = useState("");
   const [processingId, setProcessingId] = useState(null);
 
   const loadData = useCallback(async () => {
-    const [justRes, alertRes] = await Promise.all([
+    const [justRes, alertRes, sessRes] = await Promise.all([
       fetch("/api/justifications?status=PENDING"),
       fetch("/api/absences/alerts"),
+      fetch("/api/sessions", { headers: { "x-user-role": "N1" } }),
     ]);
-    const [justData, alertData] = await Promise.all([
+    const [justData, alertData, sessData] = await Promise.all([
       justRes.json(),
       alertRes.json(),
+      sessRes.json(),
     ]);
     if (!justRes.ok) {
       throw new Error(justData.error || "Failed to load pending justifications.");
@@ -29,6 +35,7 @@ export default function N1AttendancePage() {
     return {
       justifications: Array.isArray(justData) ? justData : [],
       alerts: Array.isArray(alertData) ? alertData : [],
+      sessions: sessRes.ok && Array.isArray(sessData) ? sessData : [],
     };
   }, []);
 
@@ -39,6 +46,7 @@ export default function N1AttendancePage() {
         if (!active) return;
         setJustifications(data.justifications);
         setAlerts(data.alerts);
+        setSessions(data.sessions);
       })
       .catch((err) => {
         if (active) toast.error(err.message || "Unable to load attendance data.");
@@ -58,6 +66,7 @@ export default function N1AttendancePage() {
       const data = await loadData();
       setJustifications(data.justifications);
       setAlerts(data.alerts);
+      setSessions(data.sessions);
     } catch (err) {
       toast.error(err.message || "Refresh failed.");
     } finally {
@@ -251,6 +260,78 @@ export default function N1AttendancePage() {
                     </tr>
                   );
                 })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Session Attendance Exports (Imported CSV & Platform QR) */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="mb-4">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+            {tExport("n1ExportsTitle")}
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {tExport("n1ExportsSubtitle")}
+          </p>
+        </div>
+
+        {loading ? (
+          <div className="flex items-center justify-center gap-3 py-8 text-sm text-slate-500 dark:text-slate-400">
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+            Loading sessions...
+          </div>
+        ) : sessions.length === 0 ? (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">
+            {tExport("noSessions")}
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-800">
+              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
+                <tr>
+                  <th className="px-4 py-3">{tExport("sessionCol")}</th>
+                  <th className="px-4 py-3">{tExport("groupCol")}</th>
+                  <th className="px-4 py-3">{tExport("teacherCol")}</th>
+                  <th className="px-4 py-3">{tExport("scheduleCol")}</th>
+                  <th className="px-4 py-3 text-right">{tExport("exportsCol")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white dark:divide-slate-800 dark:bg-slate-900">
+                {sessions
+                  .filter((s) => s.status !== "UNASSIGNED")
+                  .map((session) => (
+                    <tr
+                      key={session.id}
+                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                    >
+                      <td className="px-4 py-3.5">
+                        <div className="font-semibold text-slate-900 dark:text-white">
+                          {session.module?.name || `Module #${session.moduleId}`}
+                        </div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
+                          {session.type} · #{session.id}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3.5 text-sm text-slate-700 dark:text-slate-300">
+                        {session.group?.name || "All Groups (CM)"}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3.5 text-sm text-slate-700 dark:text-slate-300">
+                        {session.teacher?.name || "—"}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500 dark:text-slate-400">
+                        {session.day || "—"} · {session.time || "—"}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                        <AttendanceExportButtons
+                          sessionId={session.id}
+                          hasImport={Boolean(session.latestImport)}
+                          compact
+                        />
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>
