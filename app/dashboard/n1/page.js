@@ -17,6 +17,7 @@ const STATUS_STYLES = {
   Pending: "bg-amber-50 text-amber-700 border-amber-200",
   DRAFT: "bg-amber-50 text-amber-700 border-amber-200",
   UNASSIGNED: "bg-slate-100 text-slate-700 border-slate-300",
+  CANCELLED: "bg-red-50 text-red-700 border-red-200",
   Urgent: "bg-red-50 text-red-700 border-red-200",
 };
 
@@ -72,7 +73,13 @@ export default function N1DashboardPage() {
   });
   const [isSavingConfig, setIsSavingConfig] = useState(false);
 
-  // AI Modal state
+  // AI Modal & Wizard state
+  const [selectedRoomIds, setSelectedRoomIds] = useState([]);
+  const [preferences, setPreferences] = useState({
+    preferMorning: true,
+    minimizeGaps: true,
+    balanceWorkload: true,
+  });
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
 
@@ -98,13 +105,14 @@ export default function N1DashboardPage() {
   );
 
   const filteredRooms = useMemo(() => {
+    const available = rooms.filter((r) => r.status !== "MAINTENANCE");
     if (type === "CM") {
-      return rooms.filter((r) => r.type === "AMPHI");
+      return available.filter((r) => r.type === "AMPHI");
     }
     if (type === "TD") {
-      return rooms.filter((r) => r.type === "SMALL");
+      return available.filter((r) => r.type === "SMALL");
     }
-    return rooms.filter((r) => r.type === "LAB" || r.type === "SMALL");
+    return available.filter((r) => r.type === "LAB" || r.type === "SMALL");
   }, [rooms, type]);
 
   const effectiveModuleId = useMemo(() => {
@@ -142,16 +150,19 @@ export default function N1DashboardPage() {
   );
 
   const effectiveDay = useMemo(() => {
+    if (day === "") return "";
     if (availableDays.includes(day)) return day;
     return availableDays[0] || "";
   }, [availableDays, day]);
 
   const effectiveTime = useMemo(() => {
+    if (time === "") return "";
     if (availableTimeSlots.includes(time)) return time;
     return availableTimeSlots[0] || "";
   }, [availableTimeSlots, time]);
 
   const effectiveRoomId = useMemo(() => {
+    if (roomId === "") return "";
     if (filteredRooms.some((r) => String(r.id) === roomId)) return roomId;
     return filteredRooms[0] ? String(filteredRooms[0].id) : "";
   }, [filteredRooms, roomId]);
@@ -251,7 +262,11 @@ export default function N1DashboardPage() {
             setGroupId(String(groupList[0].id));
           }
           if (Array.isArray(roomList) && roomList.length > 0) {
-            setRoomId(String(roomList[0].id));
+            const availableList = roomList.filter((r) => r.status !== "MAINTENANCE");
+            setSelectedRoomIds(availableList.map((r) => r.id));
+            if (availableList.length > 0) {
+              setRoomId(String(availableList[0].id));
+            }
           }
           if (Array.isArray(teacherList) && teacherList.length > 0) {
             setTeacherId(String(teacherList[0].id));
@@ -307,7 +322,17 @@ export default function N1DashboardPage() {
     });
   };
 
+  const toggleSelectedRoom = (id) => {
+    setSelectedRoomIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
   const openAiModal = () => {
+    if (selectedRoomIds.length === 0) {
+      toast.error("Please select at least one available room for AI generation.");
+      return;
+    }
     setIsAiModalOpen(true);
   };
 
@@ -324,6 +349,8 @@ export default function N1DashboardPage() {
           workingDays: config.workingDays,
           startTime: config.startTime,
           endTime: config.endTime,
+          selectedRoomIds,
+          preferences,
         }),
       });
 
@@ -348,6 +375,12 @@ export default function N1DashboardPage() {
   };
 
   const unassignedCount = sessions.filter((s) => s.status === "UNASSIGNED").length;
+  const hasModuleAssignment =
+    effectiveModuleId &&
+    (teachingAssignments.some((ta) => String(ta.moduleId) === effectiveModuleId) ||
+      groupAssignments.some((ga) => String(ga.moduleId) === effectiveModuleId));
+  const availableRoomsCount = rooms.filter((r) => r.status !== "MAINTENANCE").length;
+  const maintenanceRoomsCount = rooms.filter((r) => r.status === "MAINTENANCE").length;
 
   const handlePublishTimetable = async () => {
     if (unassignedCount > 0) {
@@ -418,6 +451,22 @@ export default function N1DashboardPage() {
     } finally {
       setIsClearing(false);
     }
+  };
+
+  const handleScheduleMakeup = (session) => {
+    setActiveTab("manual");
+    if (session.module?.year) setSelectedYear(Number(session.module.year));
+    if (session.module?.specialty) setSelectedSpecialty(session.module.specialty);
+    if (session.moduleId) setModuleId(String(session.moduleId));
+    setType(session.type || "CM");
+    setGroupId(session.groupId ? String(session.groupId) : "");
+    if (session.teacherId) setTeacherId(String(session.teacherId));
+    setDay("");
+    setTime("");
+    setRoomId("");
+
+    toast.success("Makeup form pre-filled. Choose a new Day, Time, and Room.");
+    document.getElementById("timetable")?.scrollIntoView({ behavior: "smooth" });
   };
 
   const handleDeleteSession = async (session) => {
@@ -1133,6 +1182,9 @@ export default function N1DashboardPage() {
                     onChange={(e) => setDay(e.target.value)}
                     className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                   >
+                    <option value="" disabled>
+                      Select a day
+                    </option>
                     {availableDays.map((d) => (
                       <option key={d} value={d}>
                         {d}
@@ -1151,6 +1203,9 @@ export default function N1DashboardPage() {
                     onChange={(e) => setTime(e.target.value)}
                     className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                   >
+                    <option value="" disabled>
+                      Select a time slot
+                    </option>
                     {availableTimeSlots.length === 0 ? (
                       <option value="">No slots fit Working Hours</option>
                     ) : (
@@ -1173,6 +1228,9 @@ export default function N1DashboardPage() {
                     onChange={(e) => setRoomId(e.target.value)}
                     className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                   >
+                    <option value="" disabled>
+                      Select a room
+                    </option>
                     {filteredRooms.length === 0 ? (
                       <option value="">No compatible rooms available</option>
                     ) : (
@@ -1200,9 +1258,64 @@ export default function N1DashboardPage() {
 
           {activeTab === "ai" && (
             <div className="space-y-6">
+              {/* Section 1: Data Readiness Checklist */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Step 1 · Data Readiness Checklist
+                </p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                    <span className="text-xs font-semibold text-slate-700">Groups Selected</span>
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                        filteredGroups.length > 0
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : "border-red-200 bg-red-50 text-red-700"
+                      }`}
+                    >
+                      {filteredGroups.length > 0
+                        ? `${filteredGroups.length} ready`
+                        : "None found"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                    <span className="text-xs font-semibold text-slate-700">Teaching Assignments</span>
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                        hasModuleAssignment
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : "border-red-200 bg-red-50 text-red-700"
+                      }`}
+                    >
+                      {hasModuleAssignment ? "Assigned" : "Missing"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                    <span className="text-xs font-semibold text-slate-700">Rooms Available</span>
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                        availableRoomsCount === 0
+                          ? "border-red-200 bg-red-50 text-red-700"
+                          : maintenanceRoomsCount > 0
+                          ? "border-amber-200 bg-amber-50 text-amber-700"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                      }`}
+                    >
+                      {availableRoomsCount === 0
+                        ? "0 available"
+                        : maintenanceRoomsCount > 0
+                        ? `${availableRoomsCount} ok · ${maintenanceRoomsCount} maint.`
+                        : `${availableRoomsCount} available`}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
               <div>
                 <h2 className="text-lg font-semibold text-slate-900">
-                  Queue Unassigned Session Demand
+                  Step 2 · Queue Unassigned Session Demand
                 </h2>
                 <p className="mt-1 text-sm font-medium text-blue-700">
                   Select a module and type. The system will automatically generate the required sessions for ALL groups in this Year and Specialty, and the AI will find the best rooms and times.
@@ -1273,6 +1386,98 @@ export default function N1DashboardPage() {
                 </div>
               </form>
 
+              {/* Section 2: Specific Room Selection */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Step 3 · Select Rooms for AI Generation ({selectedRoomIds.length} selected)
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {rooms.map((rm) => {
+                    const isMaintenance = rm.status === "MAINTENANCE";
+                    const isChecked = selectedRoomIds.includes(rm.id);
+                    return (
+                      <label
+                        key={rm.id}
+                        className={`flex items-start justify-between gap-3 rounded-xl border p-3.5 transition ${
+                          isMaintenance
+                            ? "cursor-not-allowed border-red-200 bg-red-50/40 opacity-75"
+                            : isChecked
+                            ? "cursor-pointer border-blue-500 bg-blue-50/70"
+                            : "cursor-pointer border-slate-200 bg-white hover:bg-slate-50"
+                        }`}
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <input
+                            type="checkbox"
+                            disabled={isMaintenance}
+                            checked={isChecked}
+                            onChange={() => toggleSelectedRoom(rm.id)}
+                            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600 disabled:cursor-not-allowed"
+                          />
+                          <div>
+                            <p className="text-sm font-semibold text-slate-900">{rm.code}</p>
+                            <p className="text-xs text-slate-500">
+                              {rm.type} · Capacity {rm.capacity}
+                            </p>
+                          </div>
+                        </div>
+                        {isMaintenance && (
+                          <span className="rounded-full border border-red-200 bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">
+                            Maintenance
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Section 3: Optimization Preferences */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Step 4 · Optimization Preferences (Soft Constraints)
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
+                    <input
+                      type="checkbox"
+                      checked={preferences.preferMorning}
+                      onChange={(e) =>
+                        setPreferences((prev) => ({ ...prev, preferMorning: e.target.checked }))
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                    />
+                    Prefer Morning Sessions
+                  </label>
+
+                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
+                    <input
+                      type="checkbox"
+                      checked={preferences.minimizeGaps}
+                      onChange={(e) =>
+                        setPreferences((prev) => ({ ...prev, minimizeGaps: e.target.checked }))
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                    />
+                    Minimize Group Gaps
+                  </label>
+
+                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
+                    <input
+                      type="checkbox"
+                      checked={preferences.balanceWorkload}
+                      onChange={(e) =>
+                        setPreferences((prev) => ({ ...prev, balanceWorkload: e.target.checked }))
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                    />
+                    Balance Teacher Workload
+                  </label>
+                </div>
+              </div>
+
               {/* Generate Entire Week CTA */}
               <div className="flex flex-col gap-4 rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50 via-indigo-50/70 to-white p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -1280,7 +1485,7 @@ export default function N1DashboardPage() {
                     Ready to optimize {unassignedCount} unassigned session(s)?
                   </h3>
                   <p className="text-xs text-slate-600">
-                    Runs Google OR-Tools CP-SAT with Year/Specialty CM blocking and AMPHI/SMALL/LAB constraints.
+                    Uses {selectedRoomIds.length} selected room(s) with Google OR-Tools CP-SAT soft constraints.
                   </p>
                 </div>
                 <button
@@ -1574,40 +1779,51 @@ export default function N1DashboardPage() {
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-6 py-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteSession(session)}
-                          disabled={statusLabel === "PUBLISHED" || deletingId === session.id}
-                          title={
-                            statusLabel === "PUBLISHED"
-                              ? "Published sessions are locked"
-                              : "Delete session"
-                          }
-                          aria-label={
-                            statusLabel === "PUBLISHED"
-                              ? "Published session cannot be deleted"
-                              : "Delete session"
-                          }
-                          className={`inline-flex items-center justify-center rounded-lg p-1.5 transition ${
-                            statusLabel === "PUBLISHED"
-                              ? "cursor-not-allowed text-slate-300"
-                              : "cursor-pointer text-red-600 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-                          }`}
-                        >
-                          <svg
-                            className="h-4 w-4"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            strokeWidth={1.8}
-                            stroke="currentColor"
+                        <div className="inline-flex items-center justify-end gap-2">
+                          {statusLabel === "CANCELLED" && (
+                            <button
+                              type="button"
+                              onClick={() => handleScheduleMakeup(session)}
+                              className="cursor-pointer rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                            >
+                              Schedule Makeup
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSession(session)}
+                            disabled={statusLabel === "PUBLISHED" || deletingId === session.id}
+                            title={
+                              statusLabel === "PUBLISHED"
+                                ? "Published sessions are locked"
+                                : "Delete session"
+                            }
+                            aria-label={
+                              statusLabel === "PUBLISHED"
+                                ? "Published session cannot be deleted"
+                                : "Delete session"
+                            }
+                            className={`inline-flex items-center justify-center rounded-lg p-1.5 transition ${
+                              statusLabel === "PUBLISHED"
+                                ? "cursor-not-allowed text-slate-300"
+                                : "cursor-pointer text-red-600 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            }`}
                           >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
-                            />
-                          </svg>
-                        </button>
+                            <svg
+                              className="h-4 w-4"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              strokeWidth={1.8}
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                              />
+                            </svg>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

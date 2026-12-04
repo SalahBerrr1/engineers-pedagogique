@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-const ALLOWED_STATUSES = new Set(["UNASSIGNED", "DRAFT", "PUBLISHED"]);
+const ALLOWED_STATUSES = new Set(["UNASSIGNED", "DRAFT", "PUBLISHED", "CANCELLED"]);
 
 export async function PATCH(request, { params }) {
   try {

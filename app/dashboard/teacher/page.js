@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import toast from "react-hot-toast";
 
 const INITIAL_STUDENTS = [
   { id: 1, name: "Amina El Fassi", studentId: "ETU-2026-001", present: true },
@@ -10,10 +11,58 @@ const INITIAL_STUDENTS = [
   { id: 5, name: "Sara Ouazzani", studentId: "ETU-2026-005", present: false },
 ];
 
+const SESSION_STATUS_STYLES = {
+  PUBLISHED: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  DRAFT: "border-amber-200 bg-amber-50 text-amber-700",
+  CANCELLED: "border-red-200 bg-red-50 text-red-700",
+  UNASSIGNED: "border-slate-300 bg-slate-100 text-slate-700",
+};
+
 export default function TeacherDashboardPage() {
   const [students, setStudents] = useState(INITIAL_STUDENTS);
+  const [sessions, setSessions] = useState([]);
+  const [loadingSessions, setLoadingSessions] = useState(true);
+  const [cancellingId, setCancellingId] = useState(null);
   const [qrVisible, setQrVisible] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(30);
+
+  const fetchSessions = useCallback(async () => {
+    try {
+      const res = await fetch("/api/sessions", {
+        headers: { "x-user-role": "TEACHER" },
+      });
+      if (!res.ok) throw new Error("Failed to load sessions.");
+      const data = await res.json();
+      setSessions(Array.isArray(data) ? data : []);
+    } catch (err) {
+      toast.error(err.message || "Unable to load teacher schedule.");
+    } finally {
+      setLoadingSessions(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/sessions", {
+      headers: { "x-user-role": "TEACHER" },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && Array.isArray(data)) {
+          setSessions(data);
+        }
+      })
+      .catch(() => {
+        if (active) toast.error("Unable to load teacher schedule.");
+      })
+      .finally(() => {
+        if (active) setLoadingSessions(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!qrVisible) return;
@@ -24,6 +73,31 @@ export default function TeacherDashboardPage() {
 
     return () => clearInterval(timer);
   }, [qrVisible]);
+
+  const handleDeclareAbsence = async (sessionId) => {
+    setCancellingId(sessionId);
+    try {
+      const res = await fetch(`/api/sessions/${sessionId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "CANCELLED" }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to declare absence.");
+      }
+
+      toast.success(
+        "Absence declared. The Department Head has been notified to schedule a makeup session."
+      );
+      await fetchSessions();
+    } catch (err) {
+      toast.error(err.message || "Unable to declare absence.");
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   const toggleAttendance = (id) => {
     setStudents((prev) =>
@@ -47,10 +121,10 @@ export default function TeacherDashboardPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Teacher Attendance &amp; QR
+            Teacher Portal · Schedule &amp; Attendance
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Session: Distributed Systems (CM) · Group G1-A · Amphi A-101
+            Manage your upcoming sessions, declare absences for makeup scheduling, and track attendance.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -62,6 +136,109 @@ export default function TeacherDashboardPage() {
           </span>
         </div>
       </div>
+
+      {/* Teacher Schedule & Declare Absence (Workflow W4) */}
+      <section
+        id="timetable"
+        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+      >
+        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">
+              My Scheduled Sessions ({sessions.length})
+            </h2>
+            <p className="text-xs text-slate-500">
+              Declaring an absence cancels the session and frees the room and group slot for makeup scheduling.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={fetchSessions}
+            className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+          >
+            Refresh
+          </button>
+        </div>
+
+        {loadingSessions ? (
+          <div className="flex items-center justify-center gap-3 py-10 text-sm text-slate-500">
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+            Loading your schedule...
+          </div>
+        ) : sessions.length === 0 ? (
+          <div className="py-10 text-center text-sm text-slate-500">
+            No scheduled sessions found.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="px-6 py-3.5">Module</th>
+                  <th className="px-6 py-3.5">Room</th>
+                  <th className="px-6 py-3.5">Day</th>
+                  <th className="px-6 py-3.5">Time</th>
+                  <th className="px-6 py-3.5">Status</th>
+                  <th className="px-6 py-3.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                {sessions.map((session) => {
+                  const isCancelled = session.status === "CANCELLED";
+                  return (
+                    <tr key={session.id} className="transition hover:bg-slate-50/70">
+                      <td className="px-6 py-4">
+                        <div className="font-semibold text-slate-900">
+                          {session.module?.name || `Module #${session.moduleId}`}
+                        </div>
+                        <div className="mt-0.5 text-xs text-slate-500">
+                          {session.type} · {session.group?.name || "All Groups / Promotion"}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4 font-medium text-slate-700">
+                        {session.room?.code || "Unassigned"}
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4 text-slate-600">
+                        {session.day || "—"}
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4 text-slate-600">
+                        {session.time || "—"}
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4">
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                            SESSION_STATUS_STYLES[session.status] || SESSION_STATUS_STYLES.DRAFT
+                          }`}
+                        >
+                          {session.status}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleDeclareAbsence(session.id)}
+                          disabled={isCancelled || cancellingId === session.id}
+                          className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                            isCancelled
+                              ? "cursor-not-allowed bg-slate-100 text-slate-400"
+                              : "cursor-pointer bg-red-600 text-white shadow-sm hover:bg-red-700 disabled:opacity-50"
+                          }`}
+                        >
+                          {cancellingId === session.id
+                            ? "Declaring..."
+                            : isCancelled
+                            ? "Cancelled"
+                            : "Declare Absence"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       {/* QR Code Section */}
       <section

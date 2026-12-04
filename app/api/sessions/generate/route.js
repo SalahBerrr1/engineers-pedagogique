@@ -51,6 +51,16 @@ export async function POST(request) {
       }
     }
 
+    const selectedRoomIds = Array.isArray(body?.selectedRoomIds)
+      ? body.selectedRoomIds.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0)
+      : null;
+
+    const preferences = {
+      prefer_morning: body?.preferences?.preferMorning ?? true,
+      minimize_gaps: body?.preferences?.minimizeGaps ?? true,
+      balance_workload: body?.preferences?.balanceWorkload ?? true,
+    };
+
     const [unassignedSessions, availableRooms, allGroups] = await Promise.all([
       prisma.session.findMany({
         where: { status: "UNASSIGNED", academicYear, semester },
@@ -60,7 +70,12 @@ export async function POST(request) {
         },
       }),
       prisma.room.findMany({
-        where: { status: { not: "MAINTENANCE" } },
+        where: {
+          status: { not: "MAINTENANCE" },
+          ...(selectedRoomIds && selectedRoomIds.length > 0
+            ? { id: { in: selectedRoomIds } }
+            : {}),
+        },
         select: { id: true, code: true, capacity: true, type: true, status: true },
       }),
       prisma.group.findMany({
@@ -88,6 +103,7 @@ export async function POST(request) {
       working_days: workingDays,
       start_time: startTime,
       end_time: endTime,
+      preferences,
       sessions: unassignedSessions.map((s) => {
         const year = s.group?.year ?? s.module?.year ?? 1;
         const specialty = s.group?.specialty ?? s.module?.specialty ?? "CS";

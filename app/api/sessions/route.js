@@ -251,9 +251,14 @@ export async function POST(request) {
       );
     }
 
-    // Rule 2: Teacher conflict
+    // Rule 2: Teacher conflict (ignore CANCELLED sessions)
     const teacherConflict = await prisma.session.findFirst({
-      where: { teacherId: teacherRecord.id, day, time },
+      where: {
+        teacherId: teacherRecord.id,
+        day,
+        time,
+        status: { not: "CANCELLED" },
+      },
     });
     if (teacherConflict) {
       return NextResponse.json(
@@ -262,10 +267,15 @@ export async function POST(request) {
       );
     }
 
-    // Rule 3: Group conflict
+    // Rule 3: Group conflict (ignore CANCELLED sessions)
     if (groupRecord) {
       const groupConflict = await prisma.session.findFirst({
-        where: { groupId: groupRecord.id, day, time },
+        where: {
+          groupId: groupRecord.id,
+          day,
+          time,
+          status: { not: "CANCELLED" },
+        },
       });
       if (groupConflict) {
         return NextResponse.json(
@@ -275,9 +285,14 @@ export async function POST(request) {
       }
     }
 
-    // Rule 4: Room conflict
+    // Rule 4: Room conflict (ignore CANCELLED sessions)
     const roomConflict = await prisma.session.findFirst({
-      where: { roomId: roomRecord.id, day, time },
+      where: {
+        roomId: roomRecord.id,
+        day,
+        time,
+        status: { not: "CANCELLED" },
+      },
     });
     if (roomConflict) {
       return NextResponse.json(

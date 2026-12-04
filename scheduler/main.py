@@ -33,6 +33,12 @@ class TimeslotInput(BaseModel):
     is_late_afternoon: bool = False
 
 
+class PreferencesInput(BaseModel):
+    prefer_morning: bool = True
+    minimize_gaps: bool = True
+    balance_workload: bool = True
+
+
 class SolverRequest(BaseModel):
     sessions: List[SessionInput]
     rooms: List[RoomInput]
@@ -40,6 +46,7 @@ class SolverRequest(BaseModel):
     working_days: Optional[List[str]] = None
     start_time: Optional[str] = None
     end_time: Optional[str] = None
+    preferences: PreferencesInput = PreferencesInput()
 
 
 def is_room_compatible(session: SessionInput, room: RoomInput) -> bool:
@@ -174,12 +181,15 @@ def solve_timetable(request: SolverRequest):
 
     # 4. Soft Constraints (Optimization Objective)
     penalties = []
+    prefs = request.preferences
 
-    # Soft Constraint 1: Morning Preference (penalty +2 if slot is not morning)
-    for (s_id, t_id, r_id), var in x.items():
-        slot = next(t for t in timeslots if t.id == t_id)
-        if not slot.is_morning:
-            penalties.append(2 * var)
+    # Soft Constraint 1: Morning Preference (higher penalty for afternoon slots)
+    if prefs.prefer_morning:
+        slot_by_id_lookup = {t.id: t for t in timeslots}
+        for (s_id, t_id, r_id), var in x.items():
+            slot = slot_by_id_lookup[t_id]
+            if not slot.is_morning:
+                penalties.append(5 * var)
 
     days = sorted(set(t.day for t in timeslots))
     groups = [g for g in set(s.group_id for s in sessions) if g is not None]
@@ -199,37 +209,39 @@ def solve_timetable(request: SolverRequest):
                 continue
 
             # Soft Constraint 2: Workload Balance (penalty +10 per class above 2/day)
-            excess = model.NewIntVar(0, len(group_sessions), f"excess_g{group}_{day}")
-            model.Add(excess >= sum(day_vars) - 2)
-            penalties.append(10 * excess)
+            if prefs.balance_workload:
+                excess = model.NewIntVar(0, len(group_sessions), f"excess_g{group}_{day}")
+                model.Add(excess >= sum(day_vars) - 2)
+                penalties.append(10 * excess)
 
             # Soft Constraint 3: Minimize Gaps
-            morning_vars = [
-                x[(s.id, t.id, r.id)]
-                for s in group_sessions
-                for t in day_slots
-                if t.is_morning
-                for r in available_rooms
-                if (s.id, t.id, r.id) in x
-            ]
-            late_vars = [
-                x[(s.id, t.id, r.id)]
-                for s in group_sessions
-                for t in day_slots
-                if t.is_late_afternoon
-                for r in available_rooms
-                if (s.id, t.id, r.id) in x
-            ]
+            if prefs.minimize_gaps:
+                morning_vars = [
+                    x[(s.id, t.id, r.id)]
+                    for s in group_sessions
+                    for t in day_slots
+                    if t.is_morning
+                    for r in available_rooms
+                    if (s.id, t.id, r.id) in x
+                ]
+                late_vars = [
+                    x[(s.id, t.id, r.id)]
+                    for s in group_sessions
+                    for t in day_slots
+                    if t.is_late_afternoon
+                    for r in available_rooms
+                    if (s.id, t.id, r.id) in x
+                ]
 
-            if morning_vars and late_vars:
-                has_morning = model.NewBoolVar(f"has_morn_g{group}_{day}")
-                has_late = model.NewBoolVar(f"has_late_g{group}_{day}")
-                gap_penalty = model.NewBoolVar(f"gap_g{group}_{day}")
+                if morning_vars and late_vars:
+                    has_morning = model.NewBoolVar(f"has_morn_g{group}_{day}")
+                    has_late = model.NewBoolVar(f"has_late_g{group}_{day}")
+                    gap_penalty = model.NewBoolVar(f"gap_g{group}_{day}")
 
-                model.AddMaxEquality(has_morning, morning_vars)
-                model.AddMaxEquality(has_late, late_vars)
-                model.Add(gap_penalty >= has_morning + has_late - 1)
-                penalties.append(5 * gap_penalty)
+                    model.AddMaxEquality(has_morning, morning_vars)
+                    model.AddMaxEquality(has_late, late_vars)
+                    model.Add(gap_penalty >= has_morning + has_late - 1)
+                    penalties.append(5 * gap_penalty)
 
     if penalties:
         model.Minimize(sum(penalties))
