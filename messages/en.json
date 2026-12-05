@@ -473,6 +473,46 @@
       }
     }
   },
+  "AnalyticsCharts": {
+    "noData": "No data yet",
+    "errorLoading": "Failed to load analytics data.",
+    "retry": "Retry",
+    "n2": {
+      "sectionTitle": "Campus & Room Analytics",
+      "sectionSubtitle": "Live room availability, department attributions, and daily occupancy rates.",
+      "totalRooms": "Total Rooms",
+      "availableRooms": "Available",
+      "maintenanceRooms": "In Maintenance",
+      "departments": "Departments",
+      "roomsByStatusTitle": "Rooms by Status",
+      "roomsByStatusSubtitle": "Distribution of available rooms vs. rooms under maintenance.",
+      "roomsPerDeptTitle": "Rooms per Department",
+      "roomsPerDeptSubtitle": "Attributed rooms and maintenance count by department.",
+      "occupancyByDayTitle": "Occupancy by Day",
+      "occupancyByDaySubtitle": "Percentage of daily campus time slots occupied by scheduled sessions.",
+      "statusAvailable": "Available",
+      "statusMaintenance": "Maintenance",
+      "roomsCount": "Rooms",
+      "maintenanceCount": "Maintenance",
+      "occupancyPct": "Occupancy %",
+      "slotsUsed": "slots used"
+    },
+    "n3": {
+      "sectionTitle": "Exclusion Requests Analytics",
+      "sectionSubtitle": "Read-only trend of exclusion notifications received in the Email Outbox.",
+      "range30d": "30 days",
+      "range90d": "90 days",
+      "rangeAll": "All time",
+      "totalRequests": "Total Requests",
+      "thisMonth": "This Month",
+      "departmentsConcerned": "Departments Concerned",
+      "overTimeTitle": "Exclusion Requests Over Time",
+      "overTimeSubtitle": "Daily volume of exclusion notifications received in the selected window.",
+      "byDeptTitle": "Requests by Department",
+      "byDeptSubtitle": "Breakdown of exclusion requests across university departments.",
+      "requestsLabel": "Requests"
+    }
+  },
   "Common": {
     "save": "Save",
     "cancel": "Cancel",

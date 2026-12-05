@@ -473,6 +473,46 @@
       }
     }
   },
+  "AnalyticsCharts": {
+    "noData": "Aucune donnée pour le moment",
+    "errorLoading": "Échec du chargement des statistiques.",
+    "retry": "Réessayer",
+    "n2": {
+      "sectionTitle": "Analytique des Salles & du Campus",
+      "sectionSubtitle": "Disponibilité en direct des salles, attributions par département et taux d'occupation journalier.",
+      "totalRooms": "Total Salles",
+      "availableRooms": "Disponibles",
+      "maintenanceRooms": "En Maintenance",
+      "departments": "Départements",
+      "roomsByStatusTitle": "Salles par Statut",
+      "roomsByStatusSubtitle": "Répartition entre salles disponibles et salles en maintenance.",
+      "roomsPerDeptTitle": "Salles par Département",
+      "roomsPerDeptSubtitle": "Nombre de salles attribuées et en maintenance par département.",
+      "occupancyByDayTitle": "Occupation par Jour",
+      "occupancyByDaySubtitle": "Pourcentage des créneaux journaliers occupés par les séances planifiées.",
+      "statusAvailable": "Disponible",
+      "statusMaintenance": "Maintenance",
+      "roomsCount": "Salles",
+      "maintenanceCount": "Maintenance",
+      "occupancyPct": "Occupation %",
+      "slotsUsed": "créneaux utilisés"
+    },
+    "n3": {
+      "sectionTitle": "Analytique des Demandes d'Exclusion",
+      "sectionSubtitle": "Évolution en lecture seule des notifications d'exclusion reçues dans la boîte d'envoi.",
+      "range30d": "30 jours",
+      "range90d": "90 jours",
+      "rangeAll": "Tout",
+      "totalRequests": "Total Demandes",
+      "thisMonth": "Ce Mois-ci",
+      "departmentsConcerned": "Départements Concernés",
+      "overTimeTitle": "Demandes d'Exclusion dans le Temps",
+      "overTimeSubtitle": "Volume journalier des notifications d'exclusion sur la période sélectionnée.",
+      "byDeptTitle": "Demandes par Département",
+      "byDeptSubtitle": "Répartition des demandes d'exclusion entre les départements.",
+      "requestsLabel": "Demandes"
+    }
+  },
   "Common": {
     "save": "Enregistrer",
     "cancel": "Annuler",

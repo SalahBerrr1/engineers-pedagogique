@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { RectorateAnalyticsCharts } from "@/components/RectorateAnalyticsCharts";
 
 export default function RectorateGlobalDashboardPage() {
   const router = useRouter();
@@ -103,6 +104,9 @@ export default function RectorateGlobalDashboardPage() {
           {error}
         </div>
       )}
+
+      {/* N3 Exclusion Analytics Charts Section */}
+      <RectorateAnalyticsCharts />
 
       {/* 4 Global KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import { DeanAnalyticsCharts } from "@/components/DeanAnalyticsCharts";
 
 const ROLE_REDIRECTS = {
   N1: "/dashboard/n1",
@@ -360,6 +361,11 @@ export default function DeanDashboardPage() {
           <p className="text-lg font-bold text-slate-900">{semester}</p>
         </div>
       </div>
+
+      {/* N2 Analytics Charts Section */}
+      <DeanAnalyticsCharts
+        refreshKey={`${rooms.map((r) => `${r.id}:${r.status}`).join("|")}|${departmentsList.length}`}
+      />
 
       {/* Faculty Statistics Section */}
       <section className="space-y-4">
