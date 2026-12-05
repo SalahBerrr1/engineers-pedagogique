@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
+import { SimpleMarkdown } from "@/components/SimpleMarkdown";
 
 function normalizeRoleKey(rawRole) {
   const r = String(rawRole || "").trim().toUpperCase();
@@ -278,13 +279,13 @@ export function AssistantChat({
               className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
             >
               <div
-                className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs whitespace-pre-wrap leading-relaxed sm:text-[13px] ${
+                className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-[13px] ${
                   isUser
-                    ? "bg-indigo-600 text-white shadow-xs"
+                    ? "whitespace-pre-wrap bg-indigo-600 text-white shadow-xs"
                     : "border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-100"
                 }`}
               >
-                {msg.content}
+                {isUser ? msg.content : <SimpleMarkdown content={msg.content} />}
               </div>
 
               {!isUser &&
