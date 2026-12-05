@@ -20,8 +20,7 @@ export default function TeacherWishesPage() {
     Promise.all([
       fetch("/api/modules").then((r) => r.json()),
       fetch("/api/wishes", {
-        headers: { "x-user-role": "TEACHER", "x-user-email": email },
-      }).then((r) => r.json()),
+        headers: { } }).then((r) => r.json()),
     ])
       .then(([moduleData, wishData]) => {
         if (!active) return;
@@ -67,14 +66,9 @@ export default function TeacherWishesPage() {
       const res = await fetch("/api/wishes", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          "x-user-role": "TEACHER",
-          "x-user-email": email,
-        },
+          "Content-Type": "application/json" },
         body: JSON.stringify({
-          moduleIds: [Number(wish1), Number(wish2), Number(wish3)],
-        }),
-      });
+          moduleIds: [Number(wish1), Number(wish2), Number(wish3)] }) });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to submit wishes.");
@@ -103,10 +97,7 @@ export default function TeacherWishesPage() {
       const res = await fetch("/api/wishes", {
         method: "DELETE",
         headers: {
-          "x-user-role": "TEACHER",
-          "x-user-email": email,
-        },
-      });
+        } });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to clear wishes.");

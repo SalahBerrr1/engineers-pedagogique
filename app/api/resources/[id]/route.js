@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 
 export async function PATCH(request, { params }) {
   try {
-    const role = (request.headers.get("x-user-role") || "").toUpperCase();
-    if (role !== "TEACHER") {
-      return NextResponse.json(
-        { error: "Forbidden: Only TEACHER accounts can edit resources." },
-        { status: 403 }
-      );
-    }
+    const { response } = await requireRole(request, ["TEACHER"]);
+    if (response) return response;
 
     const { id } = await params;
     const resourceId = Number(id);
@@ -89,13 +85,8 @@ export async function PATCH(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
-    const role = (request.headers.get("x-user-role") || "").toUpperCase();
-    if (role !== "TEACHER") {
-      return NextResponse.json(
-        { error: "Forbidden: Only TEACHER accounts can delete resources." },
-        { status: 403 }
-      );
-    }
+    const { response } = await requireRole(request, ["TEACHER"]);
+    if (response) return response;
 
     const { id } = await params;
     const resourceId = Number(id);

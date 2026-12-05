@@ -18,8 +18,7 @@ export default function RectorateAuditExclusionsPage() {
   const fetchExclusions = useCallback(async () => {
     try {
       const res = await fetch("/api/rectorate/exclusions", {
-        headers: { "x-user-role": "N3" },
-      });
+        headers: { } });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to load global exclusions audit.");

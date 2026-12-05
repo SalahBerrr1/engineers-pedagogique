@@ -23,9 +23,7 @@ export default function AttendClient() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         token,
-        email: storedEmail,
-      }),
-    })
+        email: storedEmail }) })
       .then(async (res) => {
         const data = await res.json();
         if (!active) return;

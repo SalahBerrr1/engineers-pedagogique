@@ -2,10 +2,14 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 import { calculateDeadline } from "@/lib/justification";
 
 export async function POST(request, { params }) {
   try {
+    const { actor, response } = await requireRole(request, ["STUDENT"]);
+    if (response) return response;
+
     const { id } = await params;
     const attendanceRecordId = Number(id);
 
@@ -32,6 +36,10 @@ export async function POST(request, { params }) {
         { error: "Absence record not found." },
         { status: 404 }
       );
+    }
+
+    if (record.studentId !== actor.id) {
+      return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
     }
 
     if (record.status !== "ABSENT") {

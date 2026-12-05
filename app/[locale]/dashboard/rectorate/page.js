@@ -18,7 +18,7 @@ export default function RectorateGlobalDashboardPage() {
 
   const fetchOverview = useCallback(async () => {
     try {
-      const headers = { "x-user-role": "N3" };
+      const headers = { };
       const [statsRes, facRes] = await Promise.all([
         fetch("/api/rectorate/stats", { headers }),
         fetch("/api/rectorate/faculties", { headers }),

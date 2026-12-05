@@ -22,6 +22,7 @@
     "universityCalendar": "Calendrier Universitaire",
     "facultiesOverview": "Vue des Facultés",
     "auditExclusions": "Audit des Exclusions",
+    "auditLog": "Journal d'audit",
     "aiAssistant": "Assistant IA",
     "logout": "Déconnexion",
     "language": "Langue",
@@ -520,6 +521,26 @@
       "byDeptSubtitle": "Répartition des demandes d'exclusion entre les départements.",
       "requestsLabel": "Demandes"
     }
+  },
+  "AuditLog": {
+    "title": "Journal d'audit",
+    "subtitle": "Trace en lecture seule des modifications administratives et de présence.",
+    "refresh": "Actualiser",
+    "loading": "Chargement du journal d'audit...",
+    "empty": "Aucune entrée d'audit enregistrée.",
+    "loadError": "Échec du chargement du journal d'audit.",
+    "timeCol": "Date & heure",
+    "authorCol": "Auteur",
+    "actionCol": "Action",
+    "objectCol": "Objet",
+    "reasonCol": "Motif",
+    "prev": "Précédent",
+    "next": "Suivant",
+    "reasonModalTitle": "Motif obligatoire (RG-16)",
+    "reasonModalHint": "Veuillez saisir le motif officiel de cette modification. Il sera enregistré dans le journal d'audit.",
+    "reasonPlaceholder": "Saisissez le motif...",
+    "cancel": "Annuler",
+    "confirm": "Confirmer"
   },
   "Common": {
     "save": "Enregistrer",

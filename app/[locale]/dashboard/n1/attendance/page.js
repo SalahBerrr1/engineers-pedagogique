@@ -19,7 +19,7 @@ export default function N1AttendancePage() {
     const [justRes, alertRes, sessRes] = await Promise.all([
       fetch("/api/justifications?status=PENDING"),
       fetch("/api/absences/alerts"),
-      fetch("/api/sessions", { headers: { "x-user-role": "N1" } }),
+      fetch("/api/sessions", { headers: { } }),
     ]);
     const [justData, alertData, sessData] = await Promise.all([
       justRes.json(),
@@ -35,8 +35,7 @@ export default function N1AttendancePage() {
     return {
       justifications: Array.isArray(justData) ? justData : [],
       alerts: Array.isArray(alertData) ? alertData : [],
-      sessions: sessRes.ok && Array.isArray(sessData) ? sessData : [],
-    };
+      sessions: sessRes.ok && Array.isArray(sessData) ? sessData : [] };
   }, []);
 
   useEffect(() => {
@@ -87,15 +86,10 @@ export default function N1AttendancePage() {
       const res = await fetch(`/api/justifications/${id}/decision`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          "x-user-role": "N1",
-          "x-user-email": email,
-        },
+          "Content-Type": "application/json" },
         body: JSON.stringify({
           decision,
-          reason: decision === "REJECTED" ? reason : null,
-        }),
-      });
+          reason: decision === "REJECTED" ? reason : null }) });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to update justification.");

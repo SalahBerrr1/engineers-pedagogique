@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 
 export async function POST(request) {
   try {
+    const { actor, response } = await requireRole(request, ["STUDENT"]);
+    if (response) return response;
+
     const body = await request.json();
     const token = String(body.token || "").trim().toUpperCase();
-    const email = String(body.email || request.headers.get("x-user-email") || "")
-      .trim()
-      .toLowerCase();
 
     if (!token) {
       return NextResponse.json(
@@ -42,23 +43,7 @@ export async function POST(request) {
       );
     }
 
-    if (!email) {
-      return NextResponse.json(
-        { error: "Please log in as a student before scanning." },
-        { status: 401 }
-      );
-    }
-
-    const student = await prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (!student || student.role !== "STUDENT") {
-      return NextResponse.json(
-        { error: "Wrong Group" },
-        { status: 403 }
-      );
-    }
+    const student = actor;
 
     const sessionGroupId = attendanceSession.session.groupId;
     if (sessionGroupId && student.groupId !== sessionGroupId) {

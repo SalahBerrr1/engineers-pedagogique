@@ -15,58 +15,59 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const completeLogin = (rawEmail) => {
-    const normalizedEmail = rawEmail.trim().toLowerCase();
-    let role = null;
-    let redirectPath = "";
-
-    if (normalizedEmail.includes("dean") || normalizedEmail.includes("n2")) {
-      role = "N2";
-      redirectPath = "/dashboard/dean";
-    } else if (
-      normalizedEmail.includes("n3") ||
-      normalizedEmail.includes("rectorate")
-    ) {
-      role = "N3";
-      redirectPath = "/dashboard/rectorate";
-    } else if (normalizedEmail.includes("n1")) {
-      role = "N1";
-      redirectPath = "/dashboard/n1";
-    } else if (normalizedEmail.includes("teacher")) {
-      role = "TEACHER";
-      redirectPath = "/dashboard/teacher";
-    } else if (normalizedEmail.includes("student")) {
-      role = "STUDENT";
-      redirectPath = "/dashboard/student";
-    }
-
-    if (!role) {
-      setError(t("unrecognizedRole"));
-      return;
-    }
-
-    localStorage.setItem(
-      "pui_token",
-      `mock-jwt-token-${role.toLowerCase()}-${Date.now()}`
-    );
-    localStorage.setItem("pui_role", role);
-    localStorage.setItem("pui_email", normalizedEmail);
-
-    router.push(`/${locale}${redirectPath}`);
+  const getRoleRedirectPath = (role) => {
+    const normalized = String(role || "").toUpperCase();
+    if (normalized === "N2" || normalized === "DEAN") return "/dashboard/dean";
+    if (normalized === "N3" || normalized === "RECTORATE") return "/dashboard/rectorate";
+    if (normalized === "N1") return "/dashboard/n1";
+    if (normalized === "TEACHER" || normalized === "A2") return "/dashboard/teacher";
+    if (normalized === "STUDENT" || normalized === "A1") return "/dashboard/student";
+    return "/dashboard/student";
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setError("");
-
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail || !password) {
+  const authenticate = async (rawEmail, rawPassword) => {
+    const normalizedEmail = String(rawEmail || "").trim().toLowerCase();
+    const pwd = String(rawPassword || "");
+    if (!normalizedEmail || !pwd) {
       setError(t("missingCredentials"));
       return;
     }
 
-    completeLogin(normalizedEmail);
+    setSubmitting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: normalizedEmail, password: pwd }) });
+      const data = await res.json();
+      if (!res.ok || !data?.user) {
+        setError(data?.error || t("unrecognizedRole"));
+        return;
+      }
+
+      // Cache display-only info in localStorage (authorization always uses HttpOnly pui_session cookie)
+      try {
+        localStorage.setItem("pui_role", data.user.role);
+        localStorage.setItem("pui_email", data.user.email);
+        localStorage.removeItem("pui_token");
+      } catch {
+        // ignore storage errors
+      }
+
+      router.push(`/${locale}${getRoleRedirectPath(data.user.role)}`);
+    } catch {
+      setError("Authentication failed. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    authenticate(email, password);
   };
 
   const fillDemoAccount = (demoEmail, autoLogin = false) => {
@@ -74,7 +75,7 @@ export default function LoginPage() {
     setPassword("password123");
     setError("");
     if (autoLogin) {
-      completeLogin(demoEmail);
+      authenticate(demoEmail, "password123");
     }
   };
 
@@ -160,9 +161,10 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              className="w-full cursor-pointer rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 active:scale-[0.99]"
+              disabled={submitting}
+              className="w-full cursor-pointer rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 active:scale-[0.99] disabled:opacity-60"
             >
-              {t("signIn")}
+              {submitting ? "..." : t("signIn")}
             </button>
           </form>
 

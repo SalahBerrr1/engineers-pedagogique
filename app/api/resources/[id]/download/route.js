@@ -2,9 +2,17 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 
 export async function GET(request, { params }) {
   try {
+    const { actor, response } = await requireRole(request, [
+      "TEACHER",
+      "N1",
+      "STUDENT",
+    ]);
+    if (response) return response;
+
     const { id } = await params;
     const resourceId = Number(id);
 
@@ -12,27 +20,6 @@ export async function GET(request, { params }) {
       return NextResponse.json(
         { error: "Invalid resource ID." },
         { status: 400 }
-      );
-    }
-
-    const { searchParams } = new URL(request.url);
-    const role = (
-      request.headers.get("x-user-role") ||
-      searchParams.get("role") ||
-      ""
-    ).toUpperCase();
-    const email = (
-      request.headers.get("x-user-email") ||
-      searchParams.get("email") ||
-      ""
-    )
-      .trim()
-      .toLowerCase();
-
-    if (!["TEACHER", "N1", "STUDENT"].includes(role)) {
-      return NextResponse.json(
-        { error: "Unauthorized. Please log in to download resources." },
-        { status: 401 }
       );
     }
 
@@ -47,7 +34,7 @@ export async function GET(request, { params }) {
       );
     }
 
-    if (role === "STUDENT") {
+    if (actor.role === "STUDENT") {
       if (!resource.isPublic) {
         return NextResponse.json(
           { error: "Forbidden: This resource is currently private." },
@@ -55,24 +42,7 @@ export async function GET(request, { params }) {
         );
       }
 
-      if (!email) {
-        return NextResponse.json(
-          { error: "Forbidden: Student identity required." },
-          { status: 403 }
-        );
-      }
-
-      const student = await prisma.user.findUnique({
-        where: { email },
-        select: { id: true, role: true, groupId: true },
-      });
-
-      if (!student || student.role !== "STUDENT") {
-        return NextResponse.json(
-          { error: "Forbidden: Invalid student account." },
-          { status: 403 }
-        );
-      }
+      const student = actor;
 
       const enrolled = await prisma.session.findFirst({
         where: {

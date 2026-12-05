@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { writeAudit } from "@/lib/audit";
 import { generateWorkingTimeSlots } from "@/lib/timetable";
 
 export async function POST(request) {
   try {
+    const { actor, response } = await requireRole(request, ["N1"]);
+    if (response) return response;
+
     let body = {};
     try {
       body = await request.json();
@@ -295,6 +300,13 @@ export async function POST(request) {
         })
       )
     );
+
+    await writeAudit({
+      actor,
+      action: "SESSIONS_GENERATE",
+      objectType: "Session",
+      after: { assignedCount: updates.length, academicYear, semester, mode },
+    });
 
     return NextResponse.json(
       {

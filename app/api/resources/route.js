@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 
 function groupResourcesByModule(resources) {
   const map = new Map();
@@ -23,48 +24,17 @@ function groupResourcesByModule(resources) {
 
 export async function GET(request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const role = (
-      request.headers.get("x-user-role") ||
-      searchParams.get("role") ||
-      ""
-    ).toUpperCase();
-    const email = (
-      request.headers.get("x-user-email") ||
-      searchParams.get("email") ||
-      ""
-    )
-      .trim()
-      .toLowerCase();
-
-    if (!["TEACHER", "N1", "STUDENT"].includes(role)) {
-      return NextResponse.json(
-        { error: "Unauthorized. Please log in." },
-        { status: 401 }
-      );
-    }
+    const { actor, response } = await requireRole(request, [
+      "TEACHER",
+      "N1",
+      "STUDENT",
+    ]);
+    if (response) return response;
 
     let whereClause = {};
 
-    if (role === "STUDENT") {
-      if (!email) {
-        return NextResponse.json(
-          { error: "Student email is required." },
-          { status: 401 }
-        );
-      }
-
-      const student = await prisma.user.findUnique({
-        where: { email },
-        select: { id: true, role: true, groupId: true },
-      });
-
-      if (!student || student.role !== "STUDENT") {
-        return NextResponse.json(
-          { error: "Student account not found." },
-          { status: 403 }
-        );
-      }
+    if (actor.role === "STUDENT") {
+      const student = actor;
 
       const sessionFilters = student.groupId
         ? [{ groupId: student.groupId }, { groupId: null }]
@@ -126,25 +96,11 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const { actor, response } = await requireRole(request, ["TEACHER"]);
+    if (response) return response;
+
     const formData = await request.formData();
-    const role = (
-      request.headers.get("x-user-role") ||
-      String(formData.get("role") || "")
-    ).toUpperCase();
-
-    if (role !== "TEACHER") {
-      return NextResponse.json(
-        { error: "Forbidden: Only TEACHER accounts can upload resources." },
-        { status: 403 }
-      );
-    }
-
-    const email = (
-      request.headers.get("x-user-email") ||
-      String(formData.get("email") || "")
-    )
-      .trim()
-      .toLowerCase();
+    const email = actor.email;
 
     const moduleId = Number(formData.get("moduleId"));
     const title = String(formData.get("title") || "").trim();

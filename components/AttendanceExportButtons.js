@@ -7,8 +7,7 @@ import toast from "react-hot-toast";
 export function AttendanceExportButtons({
   sessionId,
   hasImport = false,
-  compact = false,
-}) {
+  compact = false }) {
   const t = useTranslations("AttendanceImportExport");
   const locale = useLocale();
   const [openMenu, setOpenMenu] = useState(null);
@@ -37,10 +36,7 @@ export function AttendanceExportButtons({
         `/api/attendance/export?sessionId=${sessionId}&source=${source}&format=${format}&locale=${locale}`,
         {
           headers: {
-            "x-user-role": role,
-            "x-user-email": email,
-          },
-        }
+          } }
       );
 
       if (!res.ok) {

@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 
-export async function GET() {
+export async function GET(request) {
   try {
+    const { actor, response } = await requireRole(request);
+    if (response) return response;
+
+    const isAdmin = ["N1", "N2", "N3"].includes(actor.role);
     const emails = await prisma.emailOutbox.findMany({
+      where: isAdmin ? undefined : { to: actor.email },
       orderBy: { sentAt: "desc" },
     });
 

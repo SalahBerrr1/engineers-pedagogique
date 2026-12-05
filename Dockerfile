@@ -6,9 +6,10 @@ COPY package.json package-lock.json* ./
 RUN npm install --legacy-peer-deps
 
 FROM base AS builder
+ENV CHECKPOINT_DISABLE=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npx prisma generate
+RUN ./node_modules/.bin/prisma generate
 RUN npm run build
 
 FROM base AS runner

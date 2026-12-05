@@ -1,16 +1,21 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 import { getServerNowInAlgiers } from "@/lib/demoClockServer";
 import { getSessionStatus } from "@/lib/sessionWindow";
 import { recordTeacherAbsenceIfNeeded } from "@/lib/teacherAbsenceRg14";
 
-export async function POST() {
+export async function POST(request) {
   try {
+    const { actor, response } = await requireRole(request, ["TEACHER"]);
+    if (response) return response;
+
     const now = await getServerNowInAlgiers();
     const todayName = now.dayName;
 
     const todayPublished = await prisma.session.findMany({
       where: {
+        teacherId: actor.id,
         status: "PUBLISHED",
         day: { equals: todayName, mode: "insensitive" },
       },

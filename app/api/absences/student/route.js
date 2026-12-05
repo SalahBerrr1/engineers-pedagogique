@@ -1,22 +1,31 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 import { getRemainingWorkingDaysInfo } from "@/lib/justification";
 import { autoCloseAllExpiredOpenSessions } from "@/lib/attendance";
 import { sendNotification } from "@/lib/notifications";
 
 export async function GET(request) {
   try {
+    const { actor, response } = await requireRole(request, ["STUDENT"]);
+    if (response) return response;
+
     const { searchParams } = new URL(request.url);
-    const email = (
-      request.headers.get("x-user-email") ||
-      searchParams.get("email") ||
-      "student@pui.edu"
-    )
-      .trim()
-      .toLowerCase();
+    const requestedStudentId = searchParams.get("studentId");
+    if (
+      requestedStudentId !== null &&
+      requestedStudentId !== "" &&
+      Number(requestedStudentId) !== actor.id
+    ) {
+      return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+    }
+    const requestedEmail = (searchParams.get("email") || "").trim().toLowerCase();
+    if (requestedEmail && requestedEmail !== actor.email) {
+      return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+    }
 
     const student = await prisma.user.findUnique({
-      where: { email },
+      where: { id: actor.id },
       include: { group: true },
     });
 

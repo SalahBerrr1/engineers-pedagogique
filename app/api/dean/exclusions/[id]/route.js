@@ -1,20 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { writeAudit } from "@/lib/audit";
 import { sendNotification } from "@/lib/notifications";
-
-function isDeanAuthorized(request) {
-  const role = (request.headers.get("x-user-role") || "").toUpperCase();
-  return role === "N2" || role === "DEAN";
-}
 
 export async function PATCH(request, { params }) {
   try {
-    if (!isDeanAuthorized(request)) {
-      return NextResponse.json(
-        { error: "Access denied. Dean (N2) role required." },
-        { status: 403 }
-      );
-    }
+    const { actor, response } = await requireRole(request, ["N2"]);
+    if (response) return response;
 
     const { id } = await params;
     const exclusionId = Number(id);
@@ -51,17 +44,23 @@ export async function PATCH(request, { params }) {
     }
 
     const [deanUser, n1User] = await Promise.all([
-      prisma.user.findFirst({
-        where: { role: { in: ["N2", "DEAN"] } },
-        select: { id: true },
-        orderBy: { id: "asc" },
-      }),
+      Promise.resolve(actor),
       prisma.user.findFirst({
         where: { role: "N1" },
         select: { email: true },
         orderBy: { id: "asc" },
       }),
     ]);
+
+    await writeAudit({
+      actor,
+      action: `EXCLUSION_${status}`,
+      objectType: "ExclusionRequest",
+      objectId: exclusionId,
+      before: { status: existing.status },
+      after: { status, studentId: existing.studentId },
+      reason: existing.reason,
+    });
 
     const updated = await prisma.exclusionRequest.update({
       where: { id: exclusionId },

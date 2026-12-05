@@ -1,44 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-
-async function resolveTeacher(request) {
-  const { searchParams } = new URL(request.url);
-  const email = (
-    request.headers.get("x-user-email") ||
-    searchParams.get("email") ||
-    ""
-  )
-    .trim()
-    .toLowerCase();
-
-  if (email) {
-    const user = await prisma.user.findUnique({ where: { email } });
-    if (user && user.role === "TEACHER") return user;
-  }
-
-  return prisma.user.findFirst({
-    where: { role: "TEACHER" },
-    orderBy: { id: "asc" },
-  });
-}
+import { requireRole } from "@/lib/auth";
 
 export async function GET(request) {
   try {
-    const role = (request.headers.get("x-user-role") || "TEACHER").toUpperCase();
-    if (role !== "TEACHER") {
-      return NextResponse.json(
-        { error: "Only teachers can view their own wishes." },
-        { status: 403 }
-      );
-    }
-
-    const teacher = await resolveTeacher(request);
-    if (!teacher) {
-      return NextResponse.json(
-        { error: "Teacher account not found." },
-        { status: 404 }
-      );
-    }
+    const { actor, response } = await requireRole(request, ["TEACHER"]);
+    if (response) return response;
+    const teacher = actor;
 
     const wishes = await prisma.wish.findMany({
       where: { teacherId: teacher.id },
@@ -58,21 +26,9 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const role = (request.headers.get("x-user-role") || "").toUpperCase();
-    if (role !== "TEACHER") {
-      return NextResponse.json(
-        { error: "Only teachers can submit module wishes." },
-        { status: 403 }
-      );
-    }
-
-    const teacher = await resolveTeacher(request);
-    if (!teacher) {
-      return NextResponse.json(
-        { error: "Teacher account not found." },
-        { status: 404 }
-      );
-    }
+    const { actor, response } = await requireRole(request, ["TEACHER"]);
+    if (response) return response;
+    const teacher = actor;
 
     const body = await request.json();
     const rawIds = Array.isArray(body.moduleIds) ? body.moduleIds : [];
@@ -127,21 +83,9 @@ export async function POST(request) {
 
 export async function DELETE(request) {
   try {
-    const role = (request.headers.get("x-user-role") || "").toUpperCase();
-    if (role !== "TEACHER") {
-      return NextResponse.json(
-        { error: "Only teachers can clear their wishes." },
-        { status: 403 }
-      );
-    }
-
-    const teacher = await resolveTeacher(request);
-    if (!teacher) {
-      return NextResponse.json(
-        { error: "Teacher account not found." },
-        { status: 404 }
-      );
-    }
+    const { actor, response } = await requireRole(request, ["TEACHER"]);
+    if (response) return response;
+    const teacher = actor;
 
     await prisma.wish.deleteMany({
       where: { teacherId: teacher.id },

@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server";
+import { requireRole } from "@/lib/auth";
 import { fetchProgres } from "@/lib/progres";
 
 export async function GET(request) {
   try {
-    const role = (request.headers.get("x-user-role") || "").toUpperCase();
-    if (role !== "N1") {
-      return NextResponse.json(
-        { error: "Access denied. Department Head (N1) role required." },
-        { status: 403 }
-      );
-    }
+    const { response } = await requireRole(request, ["N1"]);
+    if (response) return response;
 
     const res = await fetchProgres("/health");
     if (res.ok && res.data?.status === "ok") {

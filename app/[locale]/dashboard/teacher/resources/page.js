@@ -25,10 +25,7 @@ export default function TeacherResourcesPage() {
       const email = localStorage.getItem("pui_email") || "teacher@pui.edu";
       const res = await fetch("/api/resources", {
         headers: {
-          "x-user-role": "TEACHER",
-          "x-user-email": email,
-        },
-      });
+        } });
       if (!res.ok) return;
       const data = await res.json();
       setResources(data.resources || []);
@@ -44,8 +41,7 @@ export default function TeacherResourcesPage() {
     Promise.all([
       fetch("/api/modules").then((r) => r.json()),
       fetch("/api/resources", {
-        headers: { "x-user-role": "TEACHER", "x-user-email": email },
-      }).then((r) => r.json()),
+        headers: { } }).then((r) => r.json()),
     ])
       .then(([moduleData, resourceData]) => {
         if (!active) return;
@@ -88,11 +84,8 @@ export default function TeacherResourcesPage() {
       const res = await fetch("/api/resources", {
         method: "POST",
         headers: {
-          "x-user-role": "TEACHER",
-          "x-user-email": email,
         },
-        body: formData,
-      });
+        body: formData });
 
       const data = await res.json();
       if (!res.ok) {
@@ -116,11 +109,8 @@ export default function TeacherResourcesPage() {
       const res = await fetch(`/api/resources/${resItem.id}`, {
         method: "PATCH",
         headers: {
-          "Content-Type": "application/json",
-          "x-user-role": "TEACHER",
-        },
-        body: JSON.stringify({ isPublic: !resItem.isPublic }),
-      });
+          "Content-Type": "application/json" },
+        body: JSON.stringify({ isPublic: !resItem.isPublic }) });
 
       const data = await res.json();
       if (!res.ok) {
@@ -156,14 +146,10 @@ export default function TeacherResourcesPage() {
       const res = await fetch(`/api/resources/${editingResource.id}`, {
         method: "PATCH",
         headers: {
-          "Content-Type": "application/json",
-          "x-user-role": "TEACHER",
-        },
+          "Content-Type": "application/json" },
         body: JSON.stringify({
           title: editResTitle.trim(),
-          moduleId: Number(editResModuleId),
-        }),
-      });
+          moduleId: Number(editResModuleId) }) });
 
       const data = await res.json();
       if (!res.ok) {
@@ -189,8 +175,7 @@ export default function TeacherResourcesPage() {
     try {
       const res = await fetch(`/api/resources/${resItem.id}`, {
         method: "DELETE",
-        headers: { "x-user-role": "TEACHER" },
-      });
+        headers: { } });
 
       const data = await res.json();
       if (!res.ok) {

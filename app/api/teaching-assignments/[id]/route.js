@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { writeAudit } from "@/lib/audit";
 
-export async function DELETE(_request, { params }) {
+export async function DELETE(request, { params }) {
   try {
+    const { actor, response } = await requireRole(request, ["N1"]);
+    if (response) return response;
+
     const { id } = await params;
     const assignmentId = Number(id);
 
@@ -26,6 +31,14 @@ export async function DELETE(_request, { params }) {
 
     await prisma.teachingAssignment.delete({
       where: { id: assignmentId },
+    });
+
+    await writeAudit({
+      actor,
+      action: "TEACHING_ASSIGNMENT_DELETE",
+      objectType: "TeachingAssignment",
+      objectId: assignmentId,
+      before: existing,
     });
 
     return NextResponse.json(

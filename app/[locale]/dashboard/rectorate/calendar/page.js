@@ -19,8 +19,7 @@ export default function RectorateCalendarPage() {
     s2End: "",
     ramadanStart: "",
     ramadanEnd: "",
-    holidays: [],
-  });
+    holidays: [] });
   const [newHolidayDate, setNewHolidayDate] = useState("");
   const [newHolidayLabel, setNewHolidayLabel] = useState("");
   const [loading, setLoading] = useState(true);
@@ -30,8 +29,7 @@ export default function RectorateCalendarPage() {
   const fetchCalendar = useCallback(async () => {
     try {
       const res = await fetch("/api/calendar", {
-        headers: { "x-user-role": "N3" },
-      });
+        headers: { } });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to load university calendar.");
@@ -45,8 +43,7 @@ export default function RectorateCalendarPage() {
         s2End: data.s2End || "",
         ramadanStart: data.ramadanStart || "",
         ramadanEnd: data.ramadanEnd || "",
-        holidays: Array.isArray(data.holidays) ? data.holidays : [],
-      });
+        holidays: Array.isArray(data.holidays) ? data.holidays : [] });
     } catch (err) {
       setError(err.message || "Unexpected error loading calendar.");
     } finally {
@@ -74,12 +71,10 @@ export default function RectorateCalendarPage() {
     if (!newHolidayDate.trim()) return;
     const entry = {
       date: newHolidayDate.trim(),
-      label: newHolidayLabel.trim() || "Holiday",
-    };
+      label: newHolidayLabel.trim() || "Holiday" };
     setForm((prev) => ({
       ...prev,
-      holidays: [...prev.holidays, entry],
-    }));
+      holidays: [...prev.holidays, entry] }));
     setNewHolidayDate("");
     setNewHolidayLabel("");
   };
@@ -87,8 +82,7 @@ export default function RectorateCalendarPage() {
   const handleRemoveHoliday = (index) => {
     setForm((prev) => ({
       ...prev,
-      holidays: prev.holidays.filter((_, idx) => idx !== index),
-    }));
+      holidays: prev.holidays.filter((_, idx) => idx !== index) }));
   };
 
   const handleSubmit = async (e) => {
@@ -99,11 +93,8 @@ export default function RectorateCalendarPage() {
       const res = await fetch("/api/calendar", {
         method: "PATCH",
         headers: {
-          "Content-Type": "application/json",
-          "x-user-role": "N3",
-        },
-        body: JSON.stringify(form),
-      });
+          "Content-Type": "application/json" },
+        body: JSON.stringify(form) });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || t("saveError"));
@@ -116,8 +107,7 @@ export default function RectorateCalendarPage() {
         s2End: data.s2End || "",
         ramadanStart: data.ramadanStart || "",
         ramadanEnd: data.ramadanEnd || "",
-        holidays: Array.isArray(data.holidays) ? data.holidays : [],
-      });
+        holidays: Array.isArray(data.holidays) ? data.holidays : [] });
       toast.success(t("savedToast"));
     } catch (err) {
       const message = err.message || t("saveError");

@@ -1,9 +1,23 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 import { autoCloseAllExpiredOpenSessions } from "@/lib/attendance";
 
-export async function GET() {
+export async function GET(request) {
   try {
+    const { actor, response } = await requireRole(request, ["STUDENT"]);
+    if (response) return response;
+
+    const { searchParams } = new URL(request.url);
+    const requestedStudentId = searchParams.get("studentId");
+    if (
+      requestedStudentId !== null &&
+      requestedStudentId !== "" &&
+      Number(requestedStudentId) !== actor.id
+    ) {
+      return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+    }
+
     await autoCloseAllExpiredOpenSessions();
 
     const setting = await prisma.systemSetting.findFirst({
@@ -13,7 +27,7 @@ export async function GET() {
     const warningThreshold = Math.max(1, absenceLimit - 1);
 
     const students = await prisma.user.findMany({
-      where: { role: "STUDENT" },
+      where: { id: actor.id, role: "STUDENT" },
       include: {
         group: true,
         attendanceRecords: {

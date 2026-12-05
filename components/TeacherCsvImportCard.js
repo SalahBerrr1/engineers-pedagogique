@@ -8,8 +8,7 @@ import { AttendanceExportButtons } from "@/components/AttendanceExportButtons";
 export function TeacherCsvImportCard({
   session,
   initialLatestImport = null,
-  onImportSaved,
-}) {
+  onImportSaved }) {
   const t = useTranslations("AttendanceImportExport");
   const fileInputRef = useRef(null);
 
@@ -31,10 +30,7 @@ export function TeacherCsvImportCard({
 
       fetch(`/api/attendance/import/status?sessionId=${session.id}`, {
         headers: {
-          "x-user-role": role,
-          "x-user-email": email,
-        },
-      })
+        } })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (active && data) {
@@ -53,8 +49,6 @@ export function TeacherCsvImportCard({
   }, [session.id, initialLatestImport]);
 
   const getAuthHeaders = () => ({
-    "x-user-role": localStorage.getItem("pui_role") || "TEACHER",
-    "x-user-email": localStorage.getItem("pui_email") || "",
   });
 
   const handleDownloadTemplate = async () => {
@@ -98,8 +92,7 @@ export function TeacherCsvImportCard({
       const res = await fetch("/api/attendance/import/preview", {
         method: "POST",
         headers: getAuthHeaders(),
-        body: formData,
-      });
+        body: formData });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || t("previewError"));
@@ -121,14 +114,11 @@ export function TeacherCsvImportCard({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...getAuthHeaders(),
-        },
+          ...getAuthHeaders() },
         body: JSON.stringify({
           sessionId: session.id,
           fileName: preview.fileName,
-          rows: preview.validRows,
-        }),
-      });
+          rows: preview.validRows }) });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || t("confirmError"));
@@ -156,8 +146,7 @@ export function TeacherCsvImportCard({
           studentName: r.name,
           status: r.status,
           reason: r.reason,
-          isError: true,
-        })),
+          isError: true })),
       ].sort((a, b) => (a.rowNumber || 0) - (b.rowNumber || 0))
     : [];
 

@@ -14,8 +14,7 @@ import {
   ResponsiveContainer,
   Tooltip,
   XAxis,
-  YAxis,
-} from "recharts";
+  YAxis } from "recharts";
 import { ChartCard } from "@/components/ChartCard";
 
 const emptySubscribe = () => () => {};
@@ -39,10 +38,7 @@ export function DeanAnalyticsCharts({ refreshKey = 0 }) {
       const email = localStorage.getItem("pui_email") || "";
       const res = await fetch("/api/n2/stats", {
         headers: {
-          "x-user-role": role,
-          "x-user-email": email,
-        },
-      });
+        } });
       const json = await res.json();
       if (!res.ok) {
         throw new Error(json.error || t("errorLoading"));
@@ -71,15 +67,13 @@ export function DeanAnalyticsCharts({ refreshKey = 0 }) {
     borderColor: isDark ? "#334155" : "#e2e8f0",
     color: isDark ? "#f8fafc" : "#0f172a",
     borderRadius: "0.75rem",
-    fontSize: "12px",
-  };
+    fontSize: "12px" };
 
   const kpis = data?.kpis || {
     totalRooms: 0,
     available: 0,
     maintenance: 0,
-    departments: 0,
-  };
+    departments: 0 };
 
   const roomsByStatus = (data?.roomsByStatus || []).map((item) => ({
     ...item,
@@ -87,8 +81,7 @@ export function DeanAnalyticsCharts({ refreshKey = 0 }) {
       item.status === "AVAILABLE"
         ? t("n2.statusAvailable")
         : t("n2.statusMaintenance"),
-    color: item.status === "AVAILABLE" ? "#10b981" : "#ef4444",
-  }));
+    color: item.status === "AVAILABLE" ? "#10b981" : "#ef4444" }));
   const hasRoomsData = roomsByStatus.some((r) => r.count > 0);
   const roomsPerDepartment = data?.roomsPerDepartment || [];
   const occupancyByDay = data?.occupancyByDay || [];

@@ -14,10 +14,7 @@ export default function TeacherAttendanceHistoryPage() {
 
     fetch("/api/attendance/history", {
       headers: {
-        "x-user-role": "TEACHER",
-        "x-user-email": email,
-      },
-    })
+      } })
       .then(async (res) => {
         const data = await res.json();
         if (!active) return;

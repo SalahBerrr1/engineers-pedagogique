@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { writeAudit } from "@/lib/audit";
 
-export async function GET() {
+export async function GET(request) {
   try {
+    const { response } = await requireRole(request, ["N1"]);
+    if (response) return response;
     const [teachingAssignments, groupAssignments] = await Promise.all([
       prisma.teachingAssignment.findMany({
         include: { module: true, teacher: true },
@@ -29,6 +33,9 @@ export async function GET() {
 
 export async function POST(request) {
   try {
+    const { actor, response } = await requireRole(request, ["N1"]);
+    if (response) return response;
+
     const body = await request.json();
     const moduleId = Number(body.moduleId);
     const type = String(body.type || "").toUpperCase();
@@ -60,6 +67,14 @@ export async function POST(request) {
         })
       )
     );
+
+    await writeAudit({
+      actor,
+      action: "ASSIGNMENT_CREATE",
+      objectType: "TeachingAssignment",
+      objectId: `${moduleId}:${type}`,
+      after: { moduleId, type, teacherIds },
+    });
 
     if (type === "CM") {
       return NextResponse.json(

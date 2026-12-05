@@ -19,15 +19,12 @@ export function ProgresSyncCard({ onSynced }) {
   const [gradesError, setGradesError] = useState("");
 
   const getN1Headers = () => ({
-    "x-user-role": localStorage.getItem("pui_role") || "N1",
-    "x-user-email": localStorage.getItem("pui_email") || "n1@pui.edu",
   });
 
   const checkHealth = useCallback(async () => {
     try {
       const res = await fetch("/api/n1/progres/health", {
-        headers: getN1Headers(),
-      });
+        headers: getN1Headers() });
       const data = await res.json();
       setHealthStatus(data?.online ? "online" : "offline");
     } catch {
@@ -52,10 +49,8 @@ export function ProgresSyncCard({ onSynced }) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...getN1Headers(),
-        },
-        body: JSON.stringify({}),
-      });
+          ...getN1Headers() },
+        body: JSON.stringify({}) });
       const data = await res.json();
 
       if (!res.ok) {
@@ -68,8 +63,7 @@ export function ProgresSyncCard({ onSynced }) {
           message: isUnavailable
             ? t("unavailableError")
             : data?.error || t("syncError"),
-          isUnavailable,
-        });
+          isUnavailable });
         toast.error(
           isUnavailable ? t("unavailableError") : data?.error || t("syncError")
         );
@@ -86,8 +80,7 @@ export function ProgresSyncCard({ onSynced }) {
       setHealthStatus("offline");
       setErrorState({
         message: t("unavailableError"),
-        isUnavailable: true,
-      });
+        isUnavailable: true });
       toast.error(t("unavailableError"));
     } finally {
       setSyncing(false);

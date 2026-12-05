@@ -1,15 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { writeAudit } from "@/lib/audit";
 
 export async function PATCH(request, { params }) {
   try {
-    const role = (request.headers.get("x-user-role") || "").toUpperCase();
-    if (role !== "N2" && role !== "DEAN") {
-      return NextResponse.json(
-        { error: "Only the Dean (N2) can update room status." },
-        { status: 403 }
-      );
-    }
+    const { actor, response } = await requireRole(request, ["N2"]);
+    if (response) return response;
 
     const { id } = await params;
     const roomId = Number(id);
@@ -37,6 +34,15 @@ export async function PATCH(request, { params }) {
     const updated = await prisma.room.update({
       where: { id: roomId },
       data: { status },
+    });
+
+    await writeAudit({
+      actor,
+      action: "ROOM_STATUS_UPDATE",
+      objectType: "Room",
+      objectId: updated.id,
+      before: { status: existing.status, code: existing.code },
+      after: { status: updated.status, code: updated.code },
     });
 
     return NextResponse.json(updated, { status: 200 });

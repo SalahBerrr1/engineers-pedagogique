@@ -13,8 +13,7 @@ import {
   ResponsiveContainer,
   Tooltip,
   XAxis,
-  YAxis,
-} from "recharts";
+  YAxis } from "recharts";
 import { ChartCard } from "@/components/ChartCard";
 
 const emptySubscribe = () => () => {};
@@ -42,10 +41,7 @@ export function RectorateAnalyticsCharts() {
           `/api/n3/stats?range=${encodeURIComponent(selectedRange)}`,
           {
             headers: {
-              "x-user-role": role,
-              "x-user-email": email,
-            },
-          }
+            } }
         );
         const json = await res.json();
         if (!res.ok) {
@@ -82,14 +78,12 @@ export function RectorateAnalyticsCharts() {
     borderColor: isDark ? "#334155" : "#e2e8f0",
     color: isDark ? "#f8fafc" : "#0f172a",
     borderRadius: "0.75rem",
-    fontSize: "12px",
-  };
+    fontSize: "12px" };
 
   const kpis = data?.kpis || {
     totalRequests: 0,
     thisMonth: 0,
-    departmentsConcerned: 0,
-  };
+    departmentsConcerned: 0 };
   const requestsOverTime = data?.requestsOverTime || [];
   const requestsByDepartment = data?.requestsByDepartment || [];
 

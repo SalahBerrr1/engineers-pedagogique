@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-
-function isDeanAuthorized(request) {
-  const role = (request.headers.get("x-user-role") || "").toUpperCase();
-  return role === "DEAN" || role === "N2";
-}
+import { requireRole } from "@/lib/auth";
 
 function countDailySlots(startTime = "08:00", endTime = "17:00") {
   const [sh, sm] = String(startTime).split(":").map(Number);
@@ -23,12 +19,8 @@ function countDailySlots(startTime = "08:00", endTime = "17:00") {
 
 export async function GET(request) {
   try {
-    if (!isDeanAuthorized(request)) {
-      return NextResponse.json(
-        { error: "Access denied. Dean (N2) role required." },
-        { status: 403 }
-      );
-    }
+    const { response } = await requireRole(request, ["N2"]);
+    if (response) return response;
 
     const [
       totalStudents,

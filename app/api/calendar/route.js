@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 
 const DEFAULT_CALENDAR = {
   academicYear: "2025-2026",
@@ -14,11 +15,6 @@ const DEFAULT_CALENDAR = {
     { date: "2026-01-01", label: "New Year's Day" },
   ],
 };
-
-function isRectorate(request) {
-  const role = (request.headers.get("x-user-role") || "").toUpperCase();
-  return role === "N3" || role === "RECTORATE";
-}
 
 async function upsertCalendar(body) {
   const academicYear =
@@ -63,12 +59,8 @@ async function upsertCalendar(body) {
 
 export async function GET(request) {
   try {
-    if (!isRectorate(request)) {
-      return NextResponse.json(
-        { error: "Access denied. Rectorate (N3) role required." },
-        { status: 403 }
-      );
-    }
+    const { response } = await requireRole(request);
+    if (response) return response;
 
     let calendar = await prisma.universityCalendar.findFirst({
       orderBy: { id: "asc" },
@@ -92,12 +84,8 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    if (!isRectorate(request)) {
-      return NextResponse.json(
-        { error: "Only Rectorate (N3) can manage the university calendar." },
-        { status: 403 }
-      );
-    }
+    const { response } = await requireRole(request, ["N3"]);
+    if (response) return response;
 
     const body = await request.json();
     const saved = await upsertCalendar(body);
@@ -113,12 +101,8 @@ export async function POST(request) {
 
 export async function PATCH(request) {
   try {
-    if (!isRectorate(request)) {
-      return NextResponse.json(
-        { error: "Only Rectorate (N3) can update the university calendar." },
-        { status: 403 }
-      );
-    }
+    const { response } = await requireRole(request, ["N3"]);
+    if (response) return response;
 
     const body = await request.json();
     const saved = await upsertCalendar(body);

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 import { fetchProgres, ProgresUnavailableError } from "@/lib/progres";
 
 /**
@@ -8,17 +9,11 @@ import { fetchProgres, ProgresUnavailableError } from "@/lib/progres";
  */
 export async function GET(request, context) {
   try {
-    const role = (request.headers.get("x-user-role") || "").toUpperCase();
-    const actorEmail = (request.headers.get("x-user-email") || "")
-      .trim()
-      .toLowerCase();
+    const { actor, response } = await requireRole(request, ["N1", "STUDENT"]);
+    if (response) return response;
 
-    if (role !== "N1" && role !== "STUDENT" && role !== "A1") {
-      return NextResponse.json(
-        { error: "Access denied. Only N1 or the student can view grades." },
-        { status: 403 }
-      );
-    }
+    const role = actor.role;
+    const actorEmail = actor.email;
 
     const params = await context.params;
     const rawStudentParam = String(params?.studentId || "").trim();

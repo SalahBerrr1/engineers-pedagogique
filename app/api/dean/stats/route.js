@@ -1,20 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 import { calculateMaxWeeklyCapacity } from "@/lib/timetable";
-
-function isDeanAuthorized(request) {
-  const role = (request.headers.get("x-user-role") || "").toUpperCase();
-  return role === "N2" || role === "DEAN";
-}
 
 export async function GET(request) {
   try {
-    if (!isDeanAuthorized(request)) {
-      return NextResponse.json(
-        { error: "Access denied. Dean (N2) role required." },
-        { status: 403 }
-      );
-    }
+    const { response } = await requireRole(request, ["N2"]);
+    if (response) return response;
 
     const [
       totalStudents,

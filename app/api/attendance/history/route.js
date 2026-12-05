@@ -1,39 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 import { classifySession } from "@/lib/sessionTime";
 import { getServerNowInAlgiers } from "@/lib/demoClockServer";
 
 export async function GET(request) {
   try {
-    const role = (request.headers.get("x-user-role") || "").toUpperCase();
-    if (role !== "TEACHER") {
-      return NextResponse.json(
-        { error: "Only teachers can view attendance history." },
-        { status: 403 }
-      );
-    }
-
-    const email = (request.headers.get("x-user-email") || "")
-      .trim()
-      .toLowerCase();
-
-    let teacher = null;
-    if (email) {
-      teacher = await prisma.user.findUnique({ where: { email } });
-    }
-    if (!teacher || teacher.role !== "TEACHER") {
-      teacher = await prisma.user.findFirst({
-        where: { role: "TEACHER" },
-        orderBy: { id: "asc" },
-      });
-    }
-
-    if (!teacher) {
-      return NextResponse.json(
-        { error: "Teacher account not found." },
-        { status: 404 }
-      );
-    }
+    const { actor, response } = await requireRole(request, ["TEACHER"]);
+    if (response) return response;
+    const teacher = actor;
 
     const sessions = await prisma.session.findMany({
       where: {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 
 const DEFAULT_DEPARTMENTS = [
   { name: "Computer Science", code: "CS", facultyId: "FAC-ENG" },
@@ -8,28 +9,11 @@ const DEFAULT_DEPARTMENTS = [
   { name: "Civil Engineering", code: "CE", facultyId: "FAC-ENG" },
 ];
 
-async function resolveDeanFacultyId(request) {
-  const email = (request.headers.get("x-user-email") || "")
-    .trim()
-    .toLowerCase();
-  if (email) {
-    const user = await prisma.user.findUnique({
-      where: { email },
-      select: { facultyId: true },
-    });
-    if (user?.facultyId) return user.facultyId;
-  }
-
-  const dean = await prisma.user.findFirst({
-    where: { role: { in: ["N2", "DEAN"] } },
-    select: { facultyId: true },
-  });
-  return dean?.facultyId || "FAC-ENG";
-}
-
 export async function GET(request) {
   try {
-    const facultyId = await resolveDeanFacultyId(request);
+    const { actor, response } = await requireRole(request, ["N2"]);
+    if (response) return response;
+    const facultyId = actor.facultyId || "FAC-ENG";
 
     const existingCount = await prisma.department.count({
       where: { facultyId },
@@ -83,13 +67,8 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const role = (request.headers.get("x-user-role") || "").toUpperCase();
-    if (role !== "N2" && role !== "DEAN") {
-      return NextResponse.json(
-        { error: "Only the Dean (N2) can create departments." },
-        { status: 403 }
-      );
-    }
+    const { actor, response } = await requireRole(request, ["N2"]);
+    if (response) return response;
 
     const body = await request.json();
     const name = String(body.name || "").trim();
@@ -114,7 +93,7 @@ export async function POST(request) {
       );
     }
 
-    const facultyId = await resolveDeanFacultyId(request);
+    const facultyId = actor.facultyId || "FAC-ENG";
     const created = await prisma.department.create({
       data: { name, code, facultyId },
     });

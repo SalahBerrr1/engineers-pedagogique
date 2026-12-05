@@ -455,3 +455,16 @@ model AttendanceImportRow {
   attendanceImport  AttendanceImport @relation(fields: [importId], references: [id], onDelete: Cascade)
   student           User?            @relation("StudentAttendanceImportRows", fields: [studentId], references: [id])
 }
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  actorId    Int?
+  actorRole  String
+  action     String
+  objectType String
+  objectId   String?
+  before     Json?
+  after      Json?
+  reason     String?
+  createdAt  DateTime @default(now())
+}

@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { writeAudit } from "@/lib/audit";
 
-export async function DELETE() {
+export async function DELETE(request) {
   try {
+    const { actor, response } = await requireRole(request, ["N1"]);
+    if (response) return response;
+
     const [, , , , deletedSessions] = await prisma.$transaction([
       prisma.justification.deleteMany({}),
       prisma.attendanceRecord.deleteMany({}),
@@ -10,6 +15,13 @@ export async function DELETE() {
       prisma.attendance.deleteMany({}),
       prisma.session.deleteMany({}),
     ]);
+
+    await writeAudit({
+      actor,
+      action: "SESSIONS_CLEAR",
+      objectType: "Session",
+      after: { deletedCount: deletedSessions.count },
+    });
 
     return NextResponse.json(
       {

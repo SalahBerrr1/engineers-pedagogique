@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 import { getDayIndex, getNowInAlgiers, toMinutes } from "@/lib/sessionTime";
 import { getServerNowInAlgiers, isDemoClockEnabled } from "@/lib/demoClockServer";
 
-export async function GET() {
+export async function GET(request) {
   try {
+    const { response } = await requireRole(request);
+    if (response) return response;
     const enabled = isDemoClockEnabled();
     const record = enabled
       ? await prisma.demoClock.findFirst({ orderBy: { id: "asc" } })
@@ -31,6 +34,9 @@ export async function GET() {
 
 export async function POST(request) {
   try {
+    const { response } = await requireRole(request, ["N1", "N2", "N3", "TEACHER"]);
+    if (response) return response;
+
     if (!isDemoClockEnabled()) {
       return NextResponse.json(
         { error: "Demo clock is disabled (set DEMO_CLOCK_ENABLED=true)." },

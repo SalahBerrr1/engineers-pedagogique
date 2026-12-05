@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { authorizeSessionTeacher } from "@/lib/attendanceAuth";
 import {
   autoCloseAttendanceSessionIfExpired,
   reopenWronglyAutoClosedSessionIfActive,
@@ -29,6 +30,11 @@ export async function GET(request) {
         { error: "Session not found." },
         { status: 404 }
       );
+    }
+
+    const auth = await authorizeSessionTeacher(request, session);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
     const studentWhere = session.groupId

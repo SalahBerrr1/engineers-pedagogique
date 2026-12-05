@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getRequestActor } from "@/lib/attendanceAuth";
+import { requireRole } from "@/lib/auth";
 import { getServerNowInAlgiers } from "@/lib/demoClockServer";
 import {
   getAlgiersTodayBoundsUtc,
@@ -10,39 +10,9 @@ import { recordTeacherAbsenceIfNeeded } from "@/lib/teacherAbsenceRg14";
 
 export async function GET(request) {
   try {
-    const { role, email, teacherId } = getRequestActor(request);
-    if (role !== "TEACHER" && role !== "A2") {
-      return NextResponse.json(
-        {
-          code: "FORBIDDEN",
-          error: "Access denied. Only teachers (A2) can view today's attendance sessions.",
-        },
-        { status: 403 }
-      );
-    }
-
-    let teacher = null;
-    if (email) {
-      teacher = await prisma.user.findUnique({
-        where: { email },
-        select: { id: true, name: true, email: true, role: true },
-      });
-    } else if (Number.isInteger(teacherId) && teacherId > 0) {
-      teacher = await prisma.user.findUnique({
-        where: { id: teacherId },
-        select: { id: true, name: true, email: true, role: true },
-      });
-    }
-
-    if (!teacher || (teacher.role !== "TEACHER" && teacher.role !== "A2")) {
-      return NextResponse.json(
-        {
-          code: "FORBIDDEN",
-          error: "Access denied. Valid teacher identity is required.",
-        },
-        { status: 403 }
-      );
-    }
+    const { actor, response } = await requireRole(request, ["TEACHER"]);
+    if (response) return response;
+    const teacher = actor;
 
     const now = await getServerNowInAlgiers();
     const { startUtc, endUtc } = getAlgiersTodayBoundsUtc();

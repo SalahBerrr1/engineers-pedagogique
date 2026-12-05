@@ -22,6 +22,7 @@
     "universityCalendar": "University Calendar",
     "facultiesOverview": "Faculties Overview",
     "auditExclusions": "Audit Exclusions",
+    "auditLog": "Audit Log",
     "aiAssistant": "AI Assistant",
     "logout": "Logout",
     "language": "Language",
@@ -520,6 +521,26 @@
       "byDeptSubtitle": "Breakdown of exclusion requests across university departments.",
       "requestsLabel": "Requests"
     }
+  },
+  "AuditLog": {
+    "title": "Audit Log",
+    "subtitle": "Read-only trace of administrative and attendance modifications.",
+    "refresh": "Refresh",
+    "loading": "Loading audit log...",
+    "empty": "No audit entries recorded yet.",
+    "loadError": "Failed to load audit log.",
+    "timeCol": "Time",
+    "authorCol": "Author",
+    "actionCol": "Action",
+    "objectCol": "Object",
+    "reasonCol": "Reason",
+    "prev": "Previous",
+    "next": "Next",
+    "reasonModalTitle": "Reason Required (RG-16)",
+    "reasonModalHint": "Please enter the official reason for this modification. It will be recorded in the audit journal.",
+    "reasonPlaceholder": "Enter reason...",
+    "cancel": "Cancel",
+    "confirm": "Confirm"
   },
   "Common": {
     "save": "Save",

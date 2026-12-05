@@ -9,20 +9,27 @@ export default function Home() {
   const locale = useLocale();
 
   useEffect(() => {
-    const role = (localStorage.getItem("pui_role") || "").toUpperCase();
-    if (role === "N1") {
-      router.replace(`/${locale}/dashboard/n1`);
-    } else if (role === "TEACHER") {
-      router.replace(`/${locale}/dashboard/teacher`);
-    } else if (role === "STUDENT") {
-      router.replace(`/${locale}/dashboard/student`);
-    } else if (role === "DEAN" || role === "N2") {
-      router.replace(`/${locale}/dashboard/dean`);
-    } else if (role === "N3") {
-      router.replace(`/${locale}/dashboard/rectorate`);
-    } else {
-      router.replace(`/${locale}/login`);
-    }
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const role = String(data?.user?.role || "").toUpperCase();
+        if (role === "N1") {
+          router.replace(`/${locale}/dashboard/n1`);
+        } else if (role === "TEACHER") {
+          router.replace(`/${locale}/dashboard/teacher`);
+        } else if (role === "STUDENT") {
+          router.replace(`/${locale}/dashboard/student`);
+        } else if (role === "DEAN" || role === "N2") {
+          router.replace(`/${locale}/dashboard/dean`);
+        } else if (role === "N3") {
+          router.replace(`/${locale}/dashboard/rectorate`);
+        } else {
+          router.replace(`/${locale}/login`);
+        }
+      })
+      .catch(() => {
+        router.replace(`/${locale}/login`);
+      });
   }, [router, locale]);
 
   return (

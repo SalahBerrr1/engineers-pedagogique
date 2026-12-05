@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-
-function isRectorate(request) {
-  const role = (request.headers.get("x-user-role") || "").trim().toUpperCase();
-  return role === "N3" || role === "RECTORATE";
-}
+import { requireRole } from "@/lib/auth";
 
 function getCutoffDate(range) {
   const now = new Date();
@@ -44,12 +40,8 @@ function inferDepartment(emailRow, studentSpecialtyList) {
 
 export async function GET(request) {
   try {
-    if (!isRectorate(request)) {
-      return NextResponse.json(
-        { error: "Access denied. Rectorate (N3) role required." },
-        { status: 403 }
-      );
-    }
+    const { response } = await requireRole(request, ["N3"]);
+    if (response) return response;
 
     const { searchParams } = new URL(request.url);
     const rawRange = (searchParams.get("range") || "30d").trim().toLowerCase();

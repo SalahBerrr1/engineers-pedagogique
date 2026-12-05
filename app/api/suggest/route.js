@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const TIME_SLOTS = [
@@ -20,6 +21,9 @@ for (const day of DAYS) {
 
 export async function POST(request) {
   try {
+    const { response } = await requireRole(request, ["N1"]);
+    if (response) return response;
+
     const body = await request.json();
     const teacherId = Number(body.teacherId);
     const groupId = Number(body.groupId);

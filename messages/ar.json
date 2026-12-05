@@ -22,6 +22,7 @@
     "universityCalendar": "التقويم الجامعي",
     "facultiesOverview": "نظرة عامة على الكليات",
     "auditExclusions": "تدقيق طلبات الإقصاء",
+    "auditLog": "سجل التدقيق",
     "aiAssistant": "المساعد الذكي",
     "logout": "تسجيل الخروج",
     "language": "اللغة",
@@ -520,6 +521,26 @@
       "byDeptSubtitle": "توزيع طلبات الإقصاء عبر أقسام الجامعة.",
       "requestsLabel": "الطلبات"
     }
+  },
+  "AuditLog": {
+    "title": "سجل التدقيق",
+    "subtitle": "سجل للقراءة فقط لجميع التعديلات الإدارية وتعديلات الحضور.",
+    "refresh": "تحديث",
+    "loading": "جاري تحميل سجل التدقيق...",
+    "empty": "لا توجد سجلات تدقيق بعد.",
+    "loadError": "فشل تحميل سجل التدقيق.",
+    "timeCol": "التاريخ والوقت",
+    "authorCol": "المستخدم",
+    "actionCol": "الإجراء",
+    "objectCol": "العنصر",
+    "reasonCol": "السبب",
+    "prev": "السابق",
+    "next": "التالي",
+    "reasonModalTitle": "السبب مطلوب (RG-16)",
+    "reasonModalHint": "يرجى إدخال السبب الرسمي لهذا التعديل ليتم حفظه في سجل التدقيق.",
+    "reasonPlaceholder": "أدخل السبب...",
+    "cancel": "إلغاء",
+    "confirm": "تأكيد"
   },
   "Common": {
     "save": "حفظ",

@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { writeAudit } from "@/lib/audit";
 import { sendNotification } from "@/lib/notifications";
 
-export async function GET() {
+export async function GET(request) {
   try {
+    const { response } = await requireRole(request, ["N1", "N2", "N3"]);
+    if (response) return response;
     const exclusions = await prisma.exclusionRequest.findMany({
       include: {
         student: {
@@ -33,13 +37,8 @@ export async function GET() {
 
 export async function POST(request) {
   try {
-    const role = (request.headers.get("x-user-role") || "").toUpperCase();
-    if (role !== "N1") {
-      return NextResponse.json(
-        { error: "Only Department Head (N1) can submit exclusion requests." },
-        { status: 403 }
-      );
-    }
+    const { actor, response } = await requireRole(request, ["N1"]);
+    if (response) return response;
 
     const body = await request.json();
     const studentId = Number(body.studentId);
@@ -77,6 +76,15 @@ export async function POST(request) {
         reason,
         status: "PENDING",
       },
+    });
+
+    await writeAudit({
+      actor,
+      action: "EXCLUSION_REQUEST_CREATE",
+      objectType: "ExclusionRequest",
+      objectId: exclusion.id,
+      after: { studentId: student.id, status: "PENDING" },
+      reason,
     });
 
     const deanUser = await prisma.user.findFirst({

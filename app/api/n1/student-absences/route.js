@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 
 export async function GET(request) {
   try {
-    const role = (request.headers.get("x-user-role") || "").toUpperCase();
-    if (role !== "N1") {
-      return NextResponse.json(
-        { error: "Only Department Head (N1) can view department student absences." },
-        { status: 403 }
-      );
-    }
+    const { response } = await requireRole(request, ["N1"]);
+    if (response) return response;
 
     const [students, utilisateurs] = await Promise.all([
       prisma.user.findMany({

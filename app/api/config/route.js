@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { writeAudit } from "@/lib/audit";
 
 const DEFAULT_CONFIG = {
   department: "Computer Science",
@@ -13,8 +15,10 @@ const DEFAULT_CONFIG = {
   lunchDuration: 60,
 };
 
-export async function GET() {
+export async function GET(request) {
   try {
+    const { response } = await requireRole(request, ["N1", "N2", "N3", "TEACHER"]);
+    if (response) return response;
     let config = await prisma.timetableConfig.findFirst({
       orderBy: { id: "asc" },
     });
@@ -37,6 +41,9 @@ export async function GET() {
 
 export async function PUT(request) {
   try {
+    const { actor, response } = await requireRole(request, ["N1"]);
+    if (response) return response;
+
     const body = await request.json();
     const {
       department,
@@ -118,6 +125,15 @@ export async function PUT(request) {
           data,
         })
       : await prisma.timetableConfig.create({ data });
+
+    await writeAudit({
+      actor,
+      action: "TIMETABLE_CONFIG_UPDATE",
+      objectType: "TimetableConfig",
+      objectId: saved.id,
+      before: existing || null,
+      after: saved,
+    });
 
     return NextResponse.json(saved, { status: 200 });
   } catch (error) {

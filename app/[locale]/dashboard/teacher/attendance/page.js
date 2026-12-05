@@ -7,6 +7,7 @@ import { QRCodeSVG } from "qrcode.react";
 import toast from "react-hot-toast";
 import { AttendanceExportButtons } from "@/components/AttendanceExportButtons";
 import { TeacherCsvImportCard } from "@/components/TeacherCsvImportCard";
+import { ReasonModal } from "@/components/ReasonModal";
 import { ACADEMIC_DAYS, getNowInAlgiers } from "@/lib/sessionTime";
 import { getSessionStatus } from "@/lib/sessionWindow";
 
@@ -18,11 +19,9 @@ function formatClockMinutes(mins) {
 
 function getTeacherHeaders() {
   if (typeof window === "undefined") {
-    return { "x-user-role": "TEACHER" };
+    return { };
   }
   return {
-    "x-user-role": localStorage.getItem("pui_role") || "TEACHER",
-    "x-user-email": localStorage.getItem("pui_email") || "teacher@pui.edu",
   };
 }
 
@@ -70,8 +69,7 @@ function TeacherAttendanceContent() {
 
   const fetchTodaySessions = useCallback(async () => {
     const res = await fetch("/api/attendance/today", {
-      headers: getTeacherHeaders(),
-    });
+      headers: getTeacherHeaders() });
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data.error || "Unable to load today's sessions.");
@@ -104,10 +102,8 @@ function TeacherAttendanceContent() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            ...getTeacherHeaders(),
-          },
-          body: JSON.stringify({ sessionId: sessionObj.id }),
-        });
+            ...getTeacherHeaders() },
+          body: JSON.stringify({ sessionId: sessionObj.id }) });
 
         const data = await res.json();
         if (!res.ok) {
@@ -146,8 +142,7 @@ function TeacherAttendanceContent() {
           ...sessionObj,
           qrOpened: true,
           computedStatus: data.computedStatus || "LIVE",
-          window: data.window || sessionObj.window,
-        };
+          window: data.window || sessionObj.window };
 
         setActiveSession(updatedSession);
         setSessions((prev) =>
@@ -245,8 +240,7 @@ function TeacherAttendanceContent() {
       const res = await fetch("/api/demo-clock", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ day: simDay, time: simTime }),
-      });
+        body: JSON.stringify({ day: simDay, time: simTime }) });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to set simulated time.");
@@ -267,8 +261,7 @@ function TeacherAttendanceContent() {
       const res = await fetch("/api/demo-clock", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reset: true }),
-      });
+        body: JSON.stringify({ reset: true }) });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to reset demo clock.");
@@ -325,7 +318,9 @@ function TeacherAttendanceContent() {
     return () => clearInterval(poller);
   }, [activeSession, fetchLiveAttendance]);
 
-  const handleToggleStudentStatus = async (student) => {
+  const [pendingRecordCorrection, setPendingRecordCorrection] = useState(null);
+
+  const handleToggleStudentStatus = async (student, reason = "") => {
     if (!activeSession) return;
     const nextStatus = student.status === "PRESENT" ? "ABSENT" : "PRESENT";
 
@@ -337,12 +332,18 @@ function TeacherAttendanceContent() {
           sessionId: activeSession.id,
           studentId: student.id,
           status: nextStatus,
+          ...(reason ? { reason } : {}),
         }),
       });
       const data = await res.json();
+      if (res.status === 400 && data?.code === "REASON_REQUIRED") {
+        setPendingRecordCorrection({ student });
+        return;
+      }
       if (!res.ok) {
         throw new Error(data.error || "Failed to update attendance.");
       }
+      setPendingRecordCorrection(null);
       setLiveStudents((prev) =>
         prev.map((s) =>
           s.id === student.id ? { ...s, status: nextStatus, mode: "MANUAL" } : s
@@ -361,8 +362,7 @@ function TeacherAttendanceContent() {
       const res = await fetch("/api/attendance/close", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId: activeSession.id }),
-      });
+        body: JSON.stringify({ sessionId: activeSession.id }) });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to close attendance.");
@@ -553,27 +553,23 @@ function TeacherAttendanceContent() {
                 badgeStyles =
                   "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
                 buttonLabel = tWin("opensIn", {
-                  minutes: win.minutesUntilOpen,
-                });
+                  minutes: win.minutesUntilOpen });
                 disabledTooltip = tWin("tooltips.UPCOMING", {
                   opensAt: win.opensAt,
-                  minutes: win.minutesUntilOpen,
-                });
+                  minutes: win.minutesUntilOpen });
               } else if (status === "EXPIRED") {
                 badgeStyles =
                   "bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300";
                 buttonLabel = tWin("expiredButton");
                 disabledTooltip = tWin("tooltips.EXPIRED", {
-                  expiresAt: win.expiresAt,
-                });
+                  expiresAt: win.expiresAt });
               } else {
                 // CLOSED
                 badgeStyles =
                   "border border-slate-300 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400";
                 buttonLabel = tWin("closedButton");
                 disabledTooltip = tWin("tooltips.CLOSED", {
-                  closesAt: win.closesAt,
-                });
+                  closesAt: win.closesAt });
               }
 
               return (
@@ -605,8 +601,7 @@ function TeacherAttendanceContent() {
                       <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
                         {tWin("windowInfo", {
                           opensAt: win.opensAt,
-                          closesAt: win.closesAt,
-                        })}
+                          closesAt: win.closesAt })}
                       </p>
                     )}
                   </div>
@@ -874,6 +869,15 @@ function TeacherAttendanceContent() {
           </section>
         </div>
       )}
+      <ReasonModal
+        open={Boolean(pendingRecordCorrection)}
+        onCancel={() => setPendingRecordCorrection(null)}
+        onConfirm={(enteredReason) => {
+          if (pendingRecordCorrection?.student) {
+            handleToggleStudentStatus(pendingRecordCorrection.student, enteredReason);
+          }
+        }}
+      />
     </div>
   );
 }

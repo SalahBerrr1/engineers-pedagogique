@@ -10,8 +10,7 @@ const ROLE_REDIRECTS = {
   N1: "/dashboard/n1",
   TEACHER: "/dashboard/teacher",
   STUDENT: "/dashboard/student",
-  N3: "/dashboard/rectorate",
-};
+  N3: "/dashboard/rectorate" };
 
 export default function DeanDashboardPage() {
   const router = useRouter();
@@ -30,8 +29,7 @@ export default function DeanDashboardPage() {
     totalStudents: 0,
     totalTeachers: 0,
     totalDepartments: 0,
-    topAbsentTeachers: [],
-  });
+    topAbsentTeachers: [] });
   const [pendingExclusions, setPendingExclusions] = useState([]);
   const [processingExclusionId, setProcessingExclusionId] = useState(null);
 
@@ -57,8 +55,6 @@ export default function DeanDashboardPage() {
 
   const loadDeanData = useCallback(async (role, email) => {
     const headers = {
-      "x-user-role": role,
-      "x-user-email": email,
     };
 
     const [statsRes, exclusionsRes, roomsRes, deptsRes] = await Promise.all([
@@ -155,12 +151,8 @@ export default function DeanDashboardPage() {
       const res = await fetch("/api/rooms/attributions", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          "x-user-role": role,
-          "x-user-email": email,
-        },
-        body: JSON.stringify({ roomId, departmentId, semester }),
-      });
+          "Content-Type": "application/json" },
+        body: JSON.stringify({ roomId, departmentId, semester }) });
 
       const data = await res.json();
       if (!res.ok) {
@@ -192,16 +184,11 @@ export default function DeanDashboardPage() {
       const res = await fetch("/api/rooms", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          "x-user-role": role,
-          "x-user-email": email,
-        },
+          "Content-Type": "application/json" },
         body: JSON.stringify({
           code: newRoomCode.trim(),
           capacity: Number(newRoomCapacity),
-          type: newRoomType,
-        }),
-      });
+          type: newRoomType }) });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to create room.");
@@ -232,12 +219,8 @@ export default function DeanDashboardPage() {
       const res = await fetch(`/api/rooms/${room.id}`, {
         method: "PATCH",
         headers: {
-          "Content-Type": "application/json",
-          "x-user-role": role,
-          "x-user-email": email,
-        },
-        body: JSON.stringify({ status: nextStatus }),
-      });
+          "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }) });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to update room status.");
@@ -268,15 +251,10 @@ export default function DeanDashboardPage() {
       const res = await fetch("/api/departments", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          "x-user-role": role,
-          "x-user-email": email,
-        },
+          "Content-Type": "application/json" },
         body: JSON.stringify({
           name: newDeptName.trim(),
-          code: newDeptCode.trim().toUpperCase(),
-        }),
-      });
+          code: newDeptCode.trim().toUpperCase() }) });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to create department.");
@@ -304,12 +282,8 @@ export default function DeanDashboardPage() {
       const res = await fetch(`/api/dean/exclusions/${id}`, {
         method: "PATCH",
         headers: {
-          "Content-Type": "application/json",
-          "x-user-role": role,
-          "x-user-email": email,
-        },
-        body: JSON.stringify({ status }),
-      });
+          "Content-Type": "application/json" },
+        body: JSON.stringify({ status }) });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to update exclusion request.");
@@ -728,8 +702,7 @@ export default function DeanDashboardPage() {
                           onChange={(e) =>
                             setSelectedDepartments((prev) => ({
                               ...prev,
-                              [room.id]: e.target.value,
-                            }))
+                              [room.id]: e.target.value }))
                           }
                           className="w-56 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                         >

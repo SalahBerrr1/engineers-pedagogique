@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { writeAudit } from "@/lib/audit";
 
 const NORMAL_DEFAULT_SLOTS = [
   { startTime: "08:00", endTime: "09:30" },
@@ -31,6 +33,9 @@ function normalizeMode(raw) {
 
 export async function GET(request) {
   try {
+    const { response } = await requireRole(request, ["N1", "N2", "N3", "TEACHER"]);
+    if (response) return response;
+
     const { searchParams } = new URL(request.url);
     const mode = normalizeMode(searchParams.get("mode"));
     const config = await prisma.timetableConfig.findFirst({
@@ -94,6 +99,9 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const { actor, response } = await requireRole(request, ["N1"]);
+    if (response) return response;
+
     const body = await request.json();
     const mode = normalizeMode(body.mode);
 
@@ -152,6 +160,14 @@ export async function POST(request) {
     const saved = await prisma.customTimeSlot.findMany({
       where: { mode, departmentId },
       orderBy: { startTime: "asc" },
+    });
+
+    await writeAudit({
+      actor,
+      action: "TIMETABLE_SLOTS_UPDATE",
+      objectType: "CustomTimeSlot",
+      objectId: `${departmentId}:${mode}`,
+      after: { mode, departmentId, slotCount: saved.length },
     });
 
     return NextResponse.json(

@@ -10,8 +10,7 @@ const SESSION_STATUS_STYLES = {
   DRAFT: "border-amber-200 bg-amber-50 text-amber-700",
   CANCELLED: "border-red-200 bg-red-50 text-red-700",
   TEACHER_ABSENT: "border-red-300 bg-red-100 text-red-800",
-  UNASSIGNED: "border-slate-300 bg-slate-100 text-slate-700",
-};
+  UNASSIGNED: "border-slate-300 bg-slate-100 text-slate-700" };
 
 export default function TeacherDashboardPage() {
   const locale = useLocale();
@@ -23,8 +22,7 @@ export default function TeacherDashboardPage() {
   const fetchSessions = useCallback(async () => {
     try {
       const res = await fetch("/api/sessions", {
-        headers: { "x-user-role": "TEACHER" },
-      });
+        headers: { } });
       if (!res.ok) throw new Error("Failed to load sessions.");
       const data = await res.json();
       setSessions(Array.isArray(data) ? data : []);
@@ -38,7 +36,7 @@ export default function TeacherDashboardPage() {
   useEffect(() => {
     let active = true;
 
-    fetch("/api/sessions", { headers: { "x-user-role": "TEACHER" } })
+    fetch("/api/sessions", { headers: { } })
       .then((r) => r.json())
       .then((sessionData) => {
         if (!active) return;
@@ -62,8 +60,7 @@ export default function TeacherDashboardPage() {
       const res = await fetch(`/api/sessions/${sessionId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "CANCELLED" }),
-      });
+        body: JSON.stringify({ status: "CANCELLED" }) });
 
       const data = await res.json();
       if (!res.ok) {

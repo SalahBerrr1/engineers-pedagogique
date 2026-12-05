@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 
 export async function GET(request) {
   try {
+    const { response } = await requireRole(request, ["N1"]);
+    if (response) return response;
+
     const { searchParams } = new URL(request.url);
     const config = await prisma.timetableConfig.findFirst({
       orderBy: { id: "asc" },

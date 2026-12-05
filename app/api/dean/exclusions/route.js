@@ -1,19 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-
-function isDeanAuthorized(request) {
-  const role = (request.headers.get("x-user-role") || "").toUpperCase();
-  return role === "N2" || role === "DEAN";
-}
+import { requireRole } from "@/lib/auth";
 
 export async function GET(request) {
   try {
-    if (!isDeanAuthorized(request)) {
-      return NextResponse.json(
-        { error: "Access denied. Dean (N2) role required." },
-        { status: 403 }
-      );
-    }
+    const { response } = await requireRole(request, ["N2"]);
+    if (response) return response;
 
     const pending = await prisma.exclusionRequest.findMany({
       where: { status: "PENDING" },

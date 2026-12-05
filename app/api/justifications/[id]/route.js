@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 import { applyJustificationDecision } from "@/lib/justification-decision";
 
 function getMimeType(fileName) {
@@ -14,8 +15,11 @@ function getMimeType(fileName) {
   return "application/octet-stream";
 }
 
-export async function GET(_request, { params }) {
+export async function GET(request, { params }) {
   try {
+    const { actor, response } = await requireRole(request, ["N1", "STUDENT"]);
+    if (response) return response;
+
     const { id } = await params;
     const justificationId = Number(id);
     if (!Number.isInteger(justificationId) || justificationId <= 0) {
@@ -24,9 +28,17 @@ export async function GET(_request, { params }) {
 
     const justif = await prisma.justification.findUnique({
       where: { id: justificationId },
+      include: { attendanceRecord: { select: { studentId: true } } },
     });
     if (!justif) {
       return NextResponse.json({ error: "Justification not found." }, { status: 404 });
+    }
+
+    if (
+      actor.role === "STUDENT" &&
+      justif.attendanceRecord?.studentId !== actor.id
+    ) {
+      return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
     }
 
     let fileBuffer = null;
@@ -67,12 +79,16 @@ export async function GET(_request, { params }) {
 
 export async function PATCH(request, { params }) {
   try {
+    const { actor, response } = await requireRole(request, ["N1"]);
+    if (response) return response;
+
     const { id } = await params;
     const body = await request.json();
     return await applyJustificationDecision({
       id,
       decision: body.status ?? body.decision,
       reason: body.decisionReason ?? body.reason,
+      actor,
     });
   } catch (error) {
     console.error("PATCH /api/justifications/[id] error:", error);

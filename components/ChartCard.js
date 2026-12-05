@@ -11,8 +11,7 @@ export function ChartCard({
   isEmpty = false,
   action = null,
   className = "",
-  children,
-}) {
+  children }) {
   const t = useTranslations("AnalyticsCharts");
 
   return (

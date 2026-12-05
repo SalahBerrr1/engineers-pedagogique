@@ -1,19 +1,25 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { writeAudit } from "@/lib/audit";
 
 export async function GET(request) {
   try {
+    const { actor, response } = await requireRole(request);
+    if (response) return response;
+
     const { searchParams } = new URL(request.url);
     const modeParam = searchParams.get("mode")?.trim().toUpperCase();
-    const role = request.headers.get("x-user-role") || "N1";
-    const groupIdParam = request.headers.get("x-group-id");
-    const teacherIdParam = request.headers.get("x-teacher-id");
 
     const where = {};
-    if (role === "STUDENT" && groupIdParam) {
-      where.groupId = Number(groupIdParam);
-    } else if (role === "TEACHER" && teacherIdParam) {
-      where.teacherId = Number(teacherIdParam);
+    if (actor.role === "STUDENT") {
+      if (actor.groupId) {
+        where.OR = [{ groupId: actor.groupId }, { groupId: null, type: "CM" }];
+      } else {
+        where.groupId = -1;
+      }
+    } else if (actor.role === "TEACHER") {
+      where.teacherId = actor.id;
     }
     if (modeParam && ["NORMAL", "RAMADAN", "EXAM"].includes(modeParam)) {
       where.mode = modeParam;
@@ -71,6 +77,9 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const { actor, response } = await requireRole(request, ["N1"]);
+    if (response) return response;
+
     const body = await request.json();
     const {
       module: moduleName,
@@ -360,6 +369,23 @@ export async function POST(request) {
         group: true,
         teacher: true,
         room: true,
+      },
+    });
+
+    await writeAudit({
+      actor,
+      action: "SESSION_CREATE",
+      objectType: "Session",
+      objectId: created.id,
+      after: {
+        moduleId: created.moduleId,
+        groupId: created.groupId,
+        teacherId: created.teacherId,
+        roomId: created.roomId,
+        day: created.day,
+        time: created.time,
+        mode: created.mode,
+        status: created.status,
       },
     });
 

@@ -9,25 +9,21 @@ import "../globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+  subsets: ["latin"] });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+  subsets: ["latin"] });
 
 const notoSansArabic = Noto_Sans_Arabic({
   variable: "--font-arabic",
   subsets: ["arabic"],
-  weight: ["400", "500", "600", "700"],
-});
+  weight: ["400", "500", "600", "700"] });
 
 export const metadata = {
   title: "PUI Pédagogie | University Portal",
   description:
-    "Academic scheduling, attendance tracking, and course resources portal.",
-};
+    "Academic scheduling, attendance tracking, and course resources portal." };
 
 export default async function LocaleLayout({ children, params }) {
   const { locale } = await params;

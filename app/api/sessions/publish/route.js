@@ -1,11 +1,23 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { writeAudit } from "@/lib/audit";
 
-export async function PATCH() {
+export async function PATCH(request) {
   try {
+    const { actor, response } = await requireRole(request, ["N1"]);
+    if (response) return response;
+
     const result = await prisma.session.updateMany({
       where: { status: "DRAFT" },
       data: { status: "PUBLISHED" },
+    });
+
+    await writeAudit({
+      actor,
+      action: "SESSIONS_PUBLISH",
+      objectType: "Session",
+      after: { publishedCount: result.count },
     });
 
     return NextResponse.json(

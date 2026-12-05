@@ -1,8 +1,38 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 require("dotenv/config");
+const crypto = require("crypto");
 const { PrismaClient } = require("@prisma/client");
 
 const prisma = new PrismaClient();
+
+function hashDemoPassword(plain) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(plain, salt, 64).toString("hex");
+  return `scrypt$${salt}$${derived}`;
+}
+
+async function upsertUserWithHashedPassword({ email, name, role, groupId = undefined }) {
+  const existing = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, password: true },
+  });
+  const needsHash = !existing || !String(existing.password || "").startsWith("scrypt$");
+  const updateData = {};
+  if (groupId !== undefined) updateData.groupId = groupId;
+  if (needsHash) updateData.password = hashDemoPassword("password123");
+
+  return prisma.user.upsert({
+    where: { email },
+    update: updateData,
+    create: {
+      name,
+      email,
+      password: hashDemoPassword("password123"),
+      role,
+      ...(groupId !== undefined ? { groupId } : {}),
+    },
+  });
+}
 
 async function main() {
   console.log("Seeding PUI Pédagogie university data...");
@@ -33,71 +63,41 @@ async function main() {
   });
 
   // 2. Users (N1 + Dean N2 + Rectorate N3 + 2 Teachers + Students)
-  const n1User = await prisma.user.upsert({
-    where: { email: "n1@pui.edu" },
-    update: {},
-    create: {
-      name: "Dr. Karim Mansouri",
-      email: "n1@pui.edu",
-      password: "password123",
-      role: "N1",
-    },
+  const n1User = await upsertUserWithHashedPassword({
+    email: "n1@pui.edu",
+    name: "Dr. Karim Mansouri",
+    role: "N1",
   });
 
-  await prisma.user.upsert({
-    where: { email: "dean@pui.edu" },
-    update: {},
-    create: {
-      name: "Dean of Faculty",
-      email: "dean@pui.edu",
-      password: "password123",
-      role: "N2",
-    },
+  await upsertUserWithHashedPassword({
+    email: "dean@pui.edu",
+    name: "Dean of Faculty",
+    role: "N2",
   });
 
-  await prisma.user.upsert({
-    where: { email: "n3@pui.edu" },
-    update: {},
-    create: {
-      name: "Rectorate Admin",
-      email: "n3@pui.edu",
-      password: "password123",
-      role: "N3",
-    },
+  await upsertUserWithHashedPassword({
+    email: "n3@pui.edu",
+    name: "Rectorate Admin",
+    role: "N3",
   });
 
-  const teacher1 = await prisma.user.upsert({
-    where: { email: "teacher@pui.edu" },
-    update: {},
-    create: {
-      name: "Prof. Nadia Benali",
-      email: "teacher@pui.edu",
-      password: "password123",
-      role: "TEACHER",
-    },
+  const teacher1 = await upsertUserWithHashedPassword({
+    email: "teacher@pui.edu",
+    name: "Prof. Nadia Benali",
+    role: "TEACHER",
   });
 
-  const teacher2 = await prisma.user.upsert({
-    where: { email: "teacher2@pui.edu" },
-    update: {},
-    create: {
-      name: "Dr. Amine Alami",
-      email: "teacher2@pui.edu",
-      password: "password123",
-      role: "TEACHER",
-    },
+  const teacher2 = await upsertUserWithHashedPassword({
+    email: "teacher2@pui.edu",
+    name: "Dr. Amine Alami",
+    role: "TEACHER",
   });
 
-  await prisma.user.upsert({
-    where: { email: "student@pui.edu" },
-    update: { groupId: csY1G1.id },
-    create: {
-      name: "Amina El Fassi",
-      email: "student@pui.edu",
-      password: "password123",
-      role: "STUDENT",
-      groupId: csY1G1.id,
-    },
+  await upsertUserWithHashedPassword({
+    email: "student@pui.edu",
+    name: "Amina El Fassi",
+    role: "STUDENT",
+    groupId: csY1G1.id,
   });
 
   // 3. Rooms: Amphi A (AMPHI, 200), Salle 1 (SMALL, 30), Lab 1 (LAB, 25)

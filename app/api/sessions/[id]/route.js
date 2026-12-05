@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { writeAudit } from "@/lib/audit";
 
 const ALLOWED_STATUSES = new Set(["UNASSIGNED", "DRAFT", "PUBLISHED", "CANCELLED"]);
 
 export async function PATCH(request, { params }) {
   try {
+    const { actor, response } = await requireRole(request, ["N1", "TEACHER"]);
+    if (response) return response;
+
     const { id } = await params;
     const sessionId = Number(id);
 
@@ -27,14 +32,21 @@ export async function PATCH(request, { params }) {
     }
 
     const body = await request.json();
+    const reason = String(body.reason || "").trim();
     const isScheduleEdit =
       body.day !== undefined || body.time !== undefined || body.roomId !== undefined;
 
     if (isScheduleEdit) {
-      if (existing.status === "PUBLISHED") {
+      if (actor.role !== "N1") {
+        return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+      }
+      if (existing.status === "PUBLISHED" && !reason) {
         return NextResponse.json(
-          { error: "Cannot edit a published session." },
-          { status: 403 }
+          {
+            code: "REASON_REQUIRED",
+            error: "A reason is required to modify a published session.",
+          },
+          { status: 400 }
         );
       }
 
@@ -153,14 +165,50 @@ export async function PATCH(request, { params }) {
         },
       });
 
+      await writeAudit({
+        actor,
+        action: "SESSION_UPDATE",
+        objectType: "Session",
+        objectId: updated.id,
+        before: {
+          day: existing.day,
+          time: existing.time,
+          roomId: existing.roomId,
+          status: existing.status,
+        },
+        after: {
+          day: updated.day,
+          time: updated.time,
+          roomId: updated.roomId,
+          status: updated.status,
+        },
+        reason: reason || null,
+      });
+
       return NextResponse.json(updated, { status: 200 });
     }
 
-    // Status-only update (e.g. Teacher declaring absence -> CANCELLED)
+    // Status-only update (e.g. Teacher declaring absence -> CANCELLED, or N1)
     const { status } = body;
     if (!status || !ALLOWED_STATUSES.has(status)) {
       return NextResponse.json(
         { error: "Invalid status. Expected UNASSIGNED, DRAFT, PUBLISHED, or CANCELLED." },
+        { status: 400 }
+      );
+    }
+
+    if (actor.role === "TEACHER") {
+      if (existing.teacherId !== actor.id || status !== "CANCELLED") {
+        return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+      }
+    }
+
+    if (existing.status === "PUBLISHED" && actor.role === "N1" && !reason) {
+      return NextResponse.json(
+        {
+          code: "REASON_REQUIRED",
+          error: "A reason is required to modify a published session.",
+        },
         { status: 400 }
       );
     }
@@ -176,6 +224,16 @@ export async function PATCH(request, { params }) {
       },
     });
 
+    await writeAudit({
+      actor,
+      action: "SESSION_STATUS_UPDATE",
+      objectType: "Session",
+      objectId: updated.id,
+      before: { status: existing.status },
+      after: { status: updated.status },
+      reason: reason || null,
+    });
+
     return NextResponse.json(updated, { status: 200 });
   } catch (error) {
     console.error("PATCH /api/sessions/[id] error:", error);
@@ -186,8 +244,11 @@ export async function PATCH(request, { params }) {
   }
 }
 
-export async function DELETE(_request, { params }) {
+export async function DELETE(request, { params }) {
   try {
+    const { actor, response } = await requireRole(request, ["N1"]);
+    if (response) return response;
+
     const { id } = await params;
     const sessionId = Number(id);
 
@@ -218,6 +279,22 @@ export async function DELETE(_request, { params }) {
 
     await prisma.session.delete({
       where: { id: sessionId },
+    });
+
+    await writeAudit({
+      actor,
+      action: "SESSION_DELETE",
+      objectType: "Session",
+      objectId: sessionId,
+      before: {
+        moduleId: session.moduleId,
+        groupId: session.groupId,
+        teacherId: session.teacherId,
+        roomId: session.roomId,
+        day: session.day,
+        time: session.time,
+        status: session.status,
+      },
     });
 
     return NextResponse.json(

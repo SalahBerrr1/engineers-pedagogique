@@ -13,8 +13,7 @@ const STUDENT_TIMETABLE = [
     room: "Amphi A",
     day: "Monday",
     time: "08:00 - 09:30",
-    status: "PUBLISHED",
-  },
+    status: "PUBLISHED" },
   {
     id: 2,
     module: "Algorithms & Data Structures",
@@ -23,8 +22,7 @@ const STUDENT_TIMETABLE = [
     room: "Salle 1",
     day: "Tuesday",
     time: "10:00 - 11:30",
-    status: "PUBLISHED",
-  },
+    status: "PUBLISHED" },
 ];
 
 const STATUS_STYLES = {
@@ -34,15 +32,13 @@ const STATUS_STYLES = {
   Unjustified: "bg-slate-100 text-slate-700 border-slate-200",
   PENDING: "bg-amber-50 text-amber-700 border-amber-200",
   ACCEPTED: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  REJECTED: "bg-red-50 text-red-700 border-red-200",
-};
+  REJECTED: "bg-red-50 text-red-700 border-red-200" };
 
 const JUSTIFICATION_LABELS = {
   Unjustified: "Unjustified",
   PENDING: "Pending",
   ACCEPTED: "Accepted",
-  REJECTED: "Rejected",
-};
+  REJECTED: "Rejected" };
 
 export default function StudentDashboardPage() {
   const t = useTranslations("StudentDashboard");
@@ -53,8 +49,7 @@ export default function StudentDashboardPage() {
     presentCount: 0,
     absentCount: 0,
     absenceLimit: 6,
-    absences: [],
-  });
+    absences: [] });
   const [loadingAbsences, setLoadingAbsences] = useState(true);
   const [expandedAbsenceId, setExpandedAbsenceId] = useState(null);
   const [justificationFiles, setJustificationFiles] = useState({});
@@ -66,10 +61,7 @@ export default function StudentDashboardPage() {
       `/api/absences/student?email=${encodeURIComponent(email)}`,
       {
         headers: {
-          "x-user-role": "STUDENT",
-          "x-user-email": email,
-        },
-      }
+        } }
     );
     const data = await res.json();
     if (!res.ok) {
@@ -84,10 +76,7 @@ export default function StudentDashboardPage() {
 
     fetch(`/api/resources?role=STUDENT&email=${encodeURIComponent(email)}`, {
       headers: {
-        "x-user-role": "STUDENT",
-        "x-user-email": email,
-      },
-    })
+      } })
       .then(async (res) => {
         const data = await res.json();
         if (!active) return;
@@ -130,10 +119,7 @@ export default function StudentDashboardPage() {
         `/api/resources/${resource.id}/download?role=STUDENT&email=${encodeURIComponent(email)}`,
         {
           headers: {
-            "x-user-role": "STUDENT",
-            "x-user-email": email,
-          },
-        }
+          } }
       );
 
       if (!res.ok) {
@@ -175,11 +161,8 @@ export default function StudentDashboardPage() {
       const res = await fetch(`/api/absences/${absenceId}/justification`, {
         method: "POST",
         headers: {
-          "x-user-role": "STUDENT",
-          "x-user-email": email,
         },
-        body: formData,
-      });
+        body: formData });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to submit justification.");
@@ -460,8 +443,7 @@ export default function StudentDashboardPage() {
                                 onChange={(e) =>
                                   setJustificationFiles((prev) => ({
                                     ...prev,
-                                    [item.id]: e.target.files?.[0] || null,
-                                  }))
+                                    [item.id]: e.target.files?.[0] || null }))
                                 }
                                 className="block w-full text-xs text-slate-600 file:me-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-blue-700 hover:file:bg-blue-100"
                               />
@@ -477,8 +459,7 @@ export default function StudentDashboardPage() {
                                 onChange={(e) =>
                                   setJustificationComments((prev) => ({
                                     ...prev,
-                                    [item.id]: e.target.value,
-                                  }))
+                                    [item.id]: e.target.value }))
                                 }
                                 className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
                               />

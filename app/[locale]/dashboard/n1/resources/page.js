@@ -10,8 +10,7 @@ export default function N1ResourcesPage() {
   useEffect(() => {
     let active = true;
     fetch("/api/resources?role=N1", {
-      headers: { "x-user-role": "N1" },
-    })
+      headers: { } })
       .then(async (res) => {
         const data = await res.json();
         if (!active) return;

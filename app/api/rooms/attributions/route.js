@@ -1,19 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-
-function isDeanAuthorized(request) {
-  const role = (request.headers.get("x-user-role") || "").toUpperCase();
-  return role === "DEAN" || role === "N2";
-}
+import { requireRole } from "@/lib/auth";
+import { writeAudit } from "@/lib/audit";
 
 export async function GET(request) {
   try {
-    if (!isDeanAuthorized(request)) {
-      return NextResponse.json(
-        { error: "Access denied. Dean (N2) role required." },
-        { status: 403 }
-      );
-    }
+    const { response } = await requireRole(request, ["N2"]);
+    if (response) return response;
 
     const { searchParams } = new URL(request.url);
     const config = await prisma.timetableConfig.findFirst({
@@ -53,12 +46,8 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    if (!isDeanAuthorized(request)) {
-      return NextResponse.json(
-        { error: "Access denied. Dean (N2) role required." },
-        { status: 403 }
-      );
-    }
+    const { actor, response } = await requireRole(request, ["N2"]);
+    if (response) return response;
 
     const body = await request.json();
     const roomId = Number(body.roomId);
@@ -99,26 +88,21 @@ export async function POST(request) {
       );
     }
 
-    const email = (request.headers.get("x-user-email") || "")
-      .trim()
-      .toLowerCase();
-    let deanUser = null;
-    if (email) {
-      deanUser = await prisma.user.findUnique({ where: { email } });
-    }
-    if (!deanUser) {
-      deanUser = await prisma.user.findFirst({
-        where: { role: { in: ["DEAN", "N2"] } },
-      });
-    }
-
     const created = await prisma.roomAttribution.create({
       data: {
         roomId,
         departmentId,
         semester,
-        attributedById: deanUser?.id || null,
+        attributedById: actor.id,
       },
+    });
+
+    await writeAudit({
+      actor,
+      action: "ROOM_ATTRIBUTION_CREATE",
+      objectType: "RoomAttribution",
+      objectId: created.id,
+      after: { roomId, departmentId, semester },
     });
 
     return NextResponse.json(

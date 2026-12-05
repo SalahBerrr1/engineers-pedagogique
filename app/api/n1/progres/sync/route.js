@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { hashPassword, requireRole } from "@/lib/auth";
 import {
   fetchProgres,
   mapDepartmentToProgres,
   ProgresUnavailableError,
 } from "@/lib/progres";
 
-// Matches seeded demo student password in prisma/seed.js
-const DEMO_STUDENT_PASSWORD = "password123";
+// Matches seeded demo student password in prisma/seed.js (hashed on write)
+const DEMO_STUDENT_PASSWORD = hashPassword("password123");
 
 function parseYearFromLevel(level) {
   const match = /(\d+)/.exec(String(level || ""));
@@ -18,31 +19,11 @@ function parseYearFromLevel(level) {
 
 export async function POST(request) {
   try {
-    const role = (request.headers.get("x-user-role") || "").toUpperCase();
-    const emailHeader = (request.headers.get("x-user-email") || "")
-      .trim()
-      .toLowerCase();
-
-    if (role !== "N1") {
-      return NextResponse.json(
-        {
-          error:
-            "Access denied. Only Department Head (N1) can sync PROGRES data.",
-        },
-        { status: 403 }
-      );
-    }
+    const { actor, response } = await requireRole(request, ["N1"]);
+    if (response) return response;
 
     const [n1User, config] = await Promise.all([
-      emailHeader
-        ? prisma.user.findUnique({
-            where: { email: emailHeader },
-            select: { id: true, role: true, facultyId: true },
-          })
-        : prisma.user.findFirst({
-            where: { role: "N1" },
-            select: { id: true, role: true, facultyId: true },
-          }),
+      Promise.resolve(actor),
       prisma.timetableConfig.findFirst({ orderBy: { id: "asc" } }),
     ]);
 

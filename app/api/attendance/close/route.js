@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { authorizeSessionTeacher } from "@/lib/attendanceAuth";
+import { writeAudit } from "@/lib/audit";
 
 export async function PATCH(request) {
   try {
@@ -11,6 +13,18 @@ export async function PATCH(request) {
         { error: "Valid sessionId is required." },
         { status: 400 }
       );
+    }
+
+    const session = await prisma.session.findUnique({
+      where: { id: sessionId },
+    });
+    if (!session) {
+      return NextResponse.json({ error: "Session not found." }, { status: 404 });
+    }
+
+    const auth = await authorizeSessionTeacher(request, session);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
     const attendanceSession = await prisma.attendanceSession.findFirst({
@@ -66,6 +80,20 @@ export async function PATCH(request) {
         data: { status: "CLOSED" },
       }),
     ]);
+
+    await writeAudit({
+      actor: auth.actor,
+      action: "ATTENDANCE_CLOSE",
+      objectType: "AttendanceSession",
+      objectId: attendanceSession.id,
+      before: { status: "OPEN" },
+      after: {
+        status: "CLOSED",
+        sessionId,
+        presentCount: presentIds.size,
+        absentCount: absentStudents.length,
+      },
+    });
 
     return NextResponse.json(
       {

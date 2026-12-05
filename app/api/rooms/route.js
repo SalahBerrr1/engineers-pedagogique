@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 
-export async function GET() {
+export async function GET(request) {
   try {
+    const { response } = await requireRole(request, ["N1", "N2", "N3", "TEACHER"]);
+    if (response) return response;
     const rooms = await prisma.room.findMany({
       select: { id: true, code: true, type: true, capacity: true, status: true },
       orderBy: { code: "asc" },
@@ -19,13 +22,8 @@ export async function GET() {
 
 export async function POST(request) {
   try {
-    const role = (request.headers.get("x-user-role") || "").toUpperCase();
-    if (role !== "N2" && role !== "DEAN") {
-      return NextResponse.json(
-        { error: "Only the Dean (N2) can create rooms." },
-        { status: 403 }
-      );
-    }
+    const { response } = await requireRole(request, ["N2"]);
+    if (response) return response;
 
     const body = await request.json();
     const code = String(body.code || "").trim();

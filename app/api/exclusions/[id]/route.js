@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { writeAudit } from "@/lib/audit";
 import { sendNotification } from "@/lib/notifications";
 
 export async function PATCH(request, { params }) {
   try {
+    const { actor, response } = await requireRole(request, ["N2"]);
+    if (response) return response;
+
     const { id } = await params;
     const exclusionId = Number(id);
 
@@ -38,10 +43,20 @@ export async function PATCH(request, { params }) {
 
     const updated = await prisma.exclusionRequest.update({
       where: { id: exclusionId },
-      data: { status },
+      data: { status, decidedById: actor.id },
       include: {
         student: { select: { id: true, name: true, email: true } },
       },
+    });
+
+    await writeAudit({
+      actor,
+      action: `EXCLUSION_${status}`,
+      objectType: "ExclusionRequest",
+      objectId: updated.id,
+      before: { status: existing.status },
+      after: { status: updated.status, studentId: existing.studentId },
+      reason: existing.reason,
     });
 
     if (existing.student?.email) {

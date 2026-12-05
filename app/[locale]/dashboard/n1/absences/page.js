@@ -32,10 +32,7 @@ export default function N1StudentAbsencesPage() {
         `/api/progres/grades/${encodeURIComponent(targetId)}?semester=S1`,
         {
           headers: {
-            "x-user-role": localStorage.getItem("pui_role") || "N1",
-            "x-user-email": localStorage.getItem("pui_email") || "n1@pui.edu",
-          },
-        }
+          } }
       );
       const data = await res.json();
       if (!res.ok) {
@@ -58,8 +55,7 @@ export default function N1StudentAbsencesPage() {
 
   const loadStudentAbsences = useCallback(async () => {
     const res = await fetch("/api/n1/student-absences", {
-      headers: { "x-user-role": "N1" },
-    });
+      headers: { } });
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data.error || "Failed to load student absences.");
@@ -113,14 +109,10 @@ export default function N1StudentAbsencesPage() {
       const res = await fetch("/api/exclusions", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          "x-user-role": "N1",
-        },
+          "Content-Type": "application/json" },
         body: JSON.stringify({
           studentId: exclusionModalStudent.id,
-          reason,
-        }),
-      });
+          reason }) });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to submit exclusion request.");

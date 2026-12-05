@@ -1,20 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 import { generateWorkingTimeSlots } from "@/lib/timetable";
-
-function isDean(request) {
-  const role = (request.headers.get("x-user-role") || "").trim().toUpperCase();
-  return role === "N2" || role === "DEAN";
-}
 
 export async function GET(request) {
   try {
-    if (!isDean(request)) {
-      return NextResponse.json(
-        { error: "Access denied. Dean (N2) role required." },
-        { status: 403 }
-      );
-    }
+    const { response } = await requireRole(request, ["N2"]);
+    if (response) return response;
 
     const [rooms, departments, attributions, sessions, config] =
       await Promise.all([

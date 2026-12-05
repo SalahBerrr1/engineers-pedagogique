@@ -6,9 +6,9 @@ import toast from "react-hot-toast";
 import {
   ALL_WEEK_DAYS,
   calculateMaxWeeklyCapacity,
-  generateWorkingTimeSlots,
-} from "@/lib/timetable";
+  generateWorkingTimeSlots } from "@/lib/timetable";
 import { ProgresSyncCard } from "@/components/ProgresSyncCard";
+import { ReasonModal } from "@/components/ReasonModal";
 
 const YEARS = [1, 2, 3];
 const SPECIALTIES = ["CS", "Math"];
@@ -20,8 +20,7 @@ const STATUS_STYLES = {
   DRAFT: "bg-amber-50 text-amber-700 border-amber-200",
   UNASSIGNED: "bg-slate-100 text-slate-700 border-slate-300",
   CANCELLED: "bg-red-50 text-red-700 border-red-200",
-  Urgent: "bg-red-50 text-red-700 border-red-200",
-};
+  Urgent: "bg-red-50 text-red-700 border-red-200" };
 
 async function fetchJson(url) {
   const res = await fetch(url);
@@ -75,8 +74,7 @@ export default function N1DashboardPage() {
     endTime: "17:00",
     sessionDuration: 90,
     breakDuration: 10,
-    lunchDuration: 60,
-  });
+    lunchDuration: 60 });
   const [isSavingConfig, setIsSavingConfig] = useState(false);
 
   // AI Modal & Wizard state
@@ -84,8 +82,7 @@ export default function N1DashboardPage() {
   const [preferences, setPreferences] = useState({
     preferMorning: true,
     minimizeGaps: true,
-    balanceWorkload: true,
-  });
+    balanceWorkload: true });
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
 
@@ -177,8 +174,7 @@ export default function N1DashboardPage() {
     return generateWorkingTimeSlots(config.startTime, config.endTime, {
       sessionDuration: config.sessionDuration,
       breakDuration: config.breakDuration,
-      lunchDuration: config.lunchDuration,
-    }).map((s) => s.time);
+      lunchDuration: config.lunchDuration }).map((s) => s.time);
   }, [
     currentMode,
     customSlots,
@@ -206,8 +202,7 @@ export default function N1DashboardPage() {
         {
           sessionDuration: config.sessionDuration,
           breakDuration: config.breakDuration,
-          lunchDuration: config.lunchDuration,
-        }
+          lunchDuration: config.lunchDuration }
       ),
     [
       config.startTime,
@@ -246,10 +241,7 @@ export default function N1DashboardPage() {
         `/api/sessions?mode=${encodeURIComponent(targetMode)}`,
         {
           headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            "x-user-role": role,
-          },
-        }
+            ...(token ? { Authorization: `Bearer ${token}` } : {}) } }
       );
 
       const contentType = res.headers.get("content-type") || "";
@@ -304,8 +296,7 @@ export default function N1DashboardPage() {
       customSlots.length > 0
         ? customSlots.map((s) => ({
             startTime: s.startTime,
-            endTime: s.endTime,
-          }))
+            endTime: s.endTime }))
         : [{ startTime: "08:30", endTime: "09:15" }]
     );
     setIsSlotsModalOpen(true);
@@ -321,9 +312,7 @@ export default function N1DashboardPage() {
         body: JSON.stringify({
           mode: currentMode,
           departmentId: config.department,
-          slots: draftSlots,
-        }),
-      });
+          slots: draftSlots }) });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to save custom time slots.");
@@ -360,8 +349,7 @@ export default function N1DashboardPage() {
     setLoadingWishes(true);
     try {
       const res = await fetch("/api/wishes/all", {
-        headers: { "x-user-role": "N1" },
-      });
+        headers: { } });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to load teacher wishes.");
@@ -385,7 +373,7 @@ export default function N1DashboardPage() {
       fetchJson("/api/teachers"),
       fetchJson("/api/assignments"),
       fetchJson("/api/config"),
-      fetch("/api/wishes/all", { headers: { "x-user-role": "N1" } }).then((r) =>
+      fetch("/api/wishes/all", { headers: { } }).then((r) =>
         r.ok ? r.json() : []
       ),
     ])
@@ -417,8 +405,7 @@ export default function N1DashboardPage() {
             endTime: configData?.endTime || "17:00",
             sessionDuration: configData?.sessionDuration ?? 90,
             breakDuration: configData?.breakDuration ?? 10,
-            lunchDuration: configData?.lunchDuration ?? 60,
-          });
+            lunchDuration: configData?.lunchDuration ?? 60 });
           setSessions(sessionList);
           setModules(Array.isArray(moduleList) ? moduleList : []);
           setGroups(Array.isArray(groupList) ? groupList : []);
@@ -492,8 +479,7 @@ export default function N1DashboardPage() {
       const res = await fetch("/api/config", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config),
-      });
+        body: JSON.stringify(config) });
 
       const data = await res.json();
       if (!res.ok) {
@@ -552,9 +538,7 @@ export default function N1DashboardPage() {
           breakDuration: config.breakDuration,
           lunchDuration: config.lunchDuration,
           selectedRoomIds,
-          preferences,
-        }),
-      });
+          preferences }) });
 
       const contentType = res.headers.get("content-type") || "";
       if (!contentType.includes("application/json")) {
@@ -601,8 +585,7 @@ export default function N1DashboardPage() {
 
     try {
       const res = await fetch("/api/sessions/publish", {
-        method: "PATCH",
-      });
+        method: "PATCH" });
 
       const contentType = res.headers.get("content-type") || "";
       if (!contentType.includes("application/json")) {
@@ -633,8 +616,7 @@ export default function N1DashboardPage() {
 
     try {
       const res = await fetch("/api/sessions/clear", {
-        method: "DELETE",
-      });
+        method: "DELETE" });
 
       const contentType = res.headers.get("content-type") || "";
       if (!contentType.includes("application/json")) {
@@ -675,8 +657,9 @@ export default function N1DashboardPage() {
     setEditRoomId(session.roomId ? String(session.roomId) : "");
   };
 
-  const handleSaveEdit = async (e) => {
-    e.preventDefault();
+  const [pendingEditReasonOpen, setPendingEditReasonOpen] = useState(false);
+
+  const submitSessionEdit = async (reason = "") => {
     if (!editingSession || !editDay || !editTime || !editRoomId) {
       toast.error("Please select a Day, Time, and Room.");
       return;
@@ -691,6 +674,7 @@ export default function N1DashboardPage() {
           day: editDay,
           time: editTime,
           roomId: Number(editRoomId),
+          ...(reason ? { reason } : {}),
         }),
       });
 
@@ -700,10 +684,15 @@ export default function N1DashboardPage() {
       }
 
       const data = await res.json();
+      if (res.status === 400 && data?.code === "REASON_REQUIRED") {
+        setPendingEditReasonOpen(true);
+        return;
+      }
       if (!res.ok) {
         throw new Error(data.error || data.message || "Failed to update session.");
       }
 
+      setPendingEditReasonOpen(false);
       setEditingSession(null);
       toast.success("Session updated successfully!");
       await fetchSessions();
@@ -712,6 +701,15 @@ export default function N1DashboardPage() {
     } finally {
       setIsSavingEdit(false);
     }
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (editingSession?.status === "PUBLISHED") {
+      setPendingEditReasonOpen(true);
+      return;
+    }
+    await submitSessionEdit("");
   };
 
   const handleScheduleMakeup = (session) => {
@@ -742,8 +740,7 @@ export default function N1DashboardPage() {
 
     try {
       const res = await fetch(`/api/sessions/${session.id}`, {
-        method: "DELETE",
-      });
+        method: "DELETE" });
 
       const contentType = res.headers.get("content-type") || "";
       if (!contentType.includes("application/json")) {
@@ -785,8 +782,7 @@ export default function N1DashboardPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
+          ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({
           moduleId: Number(effectiveModuleId),
           type,
@@ -798,9 +794,7 @@ export default function N1DashboardPage() {
           day: effectiveDay,
           time: effectiveTime,
           roomId: Number(effectiveRoomId),
-          status: "DRAFT",
-        }),
-      });
+          status: "DRAFT" }) });
 
       const contentType = res.headers.get("content-type") || "";
       if (!contentType.includes("application/json")) {
@@ -859,9 +853,7 @@ export default function N1DashboardPage() {
           academicYear: config.academicYear,
           semester: config.semester,
           mode: currentMode,
-          count,
-        }),
-      });
+          count }) });
 
       const contentType = res.headers.get("content-type") || "";
       if (!contentType.includes("application/json")) {
@@ -909,9 +901,7 @@ export default function N1DashboardPage() {
         body: JSON.stringify({
           moduleId: Number(assignModuleId),
           type: assignType,
-          teacherIds: assignTeacherIds,
-        }),
-      });
+          teacherIds: assignTeacherIds }) });
 
       const contentType = res.headers.get("content-type") || "";
       if (!contentType.includes("application/json")) {
@@ -1449,8 +1439,7 @@ export default function N1DashboardPage() {
                 onChange={(e) =>
                   setConfig((prev) => ({
                     ...prev,
-                    sessionDuration: Number(e.target.value) || 0,
-                  }))
+                    sessionDuration: Number(e.target.value) || 0 }))
                 }
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
               />
@@ -1468,8 +1457,7 @@ export default function N1DashboardPage() {
                 onChange={(e) =>
                   setConfig((prev) => ({
                     ...prev,
-                    breakDuration: Math.max(0, Number(e.target.value) || 0),
-                  }))
+                    breakDuration: Math.max(0, Number(e.target.value) || 0) }))
                 }
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
               />
@@ -1487,8 +1475,7 @@ export default function N1DashboardPage() {
                 onChange={(e) =>
                   setConfig((prev) => ({
                     ...prev,
-                    lunchDuration: Math.max(0, Number(e.target.value) || 0),
-                  }))
+                    lunchDuration: Math.max(0, Number(e.target.value) || 0) }))
                 }
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
               />
@@ -2502,8 +2489,7 @@ export default function N1DashboardPage() {
               <div
                 className="grid overflow-hidden rounded-xl border border-slate-200"
                 style={{
-                  gridTemplateColumns: `115px repeat(${availableDays.length}, minmax(140px, 1fr))`,
-                }}
+                  gridTemplateColumns: `115px repeat(${availableDays.length}, minmax(140px, 1fr))` }}
               >
                 {/* Header Row */}
                 <div className="border-b border-e border-slate-200 bg-slate-50 px-3 py-3 text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -2738,6 +2724,12 @@ export default function N1DashboardPage() {
           </div>
         )}
       </section>
+      <ReasonModal
+        open={pendingEditReasonOpen}
+        submitting={isSavingEdit}
+        onCancel={() => setPendingEditReasonOpen(false)}
+        onConfirm={(enteredReason) => submitSessionEdit(enteredReason)}
+      />
     </div>
   );
 }

@@ -24,8 +24,7 @@ export function AssistantChat({
   variant = "widget",
   onClose,
   messages,
-  setMessages,
-}) {
+  setMessages }) {
   const t = useTranslations("StudentAssistant");
   const locale = useLocale();
   const roleKey = normalizeRoleKey(role);
@@ -41,8 +40,7 @@ export function AssistantChat({
       role: "assistant",
       content: welcomeText,
       toolsUsed: [],
-      sources: [],
-    },
+      sources: [] },
   ]);
 
   const activeMessages = messages ?? internalMessages;
@@ -96,8 +94,7 @@ export function AssistantChat({
     const userMsg = {
       id: `user-${msgIdRef.current}`,
       role: "user",
-      content: trimmed,
-    };
+      content: trimmed };
 
     const nextMessages = isRetry ? activeMessages : [...activeMessages, userMsg];
     if (!isRetry) {
@@ -112,18 +109,13 @@ export function AssistantChat({
         .slice(-20)
         .map((m) => ({
           role: m.role,
-          content: m.content,
-        }));
+          content: m.content }));
 
       const res = await fetch("/api/assistant", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          "x-user-role": localStorage.getItem("pui_role") || roleKey,
-          "x-user-email": localStorage.getItem("pui_email") || "",
-        },
-        body: JSON.stringify({ messages: apiMessages, locale }),
-      });
+          "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: apiMessages, locale }) });
 
       const data = await res.json();
       if (!res.ok) {
@@ -153,8 +145,7 @@ export function AssistantChat({
           role: "assistant",
           content: data.reply || "",
           toolsUsed: Array.isArray(data.toolsUsed) ? data.toolsUsed : [],
-          sources: Array.isArray(data.sources) ? data.sources : [],
-        },
+          sources: Array.isArray(data.sources) ? data.sources : [] },
       ]);
     } catch {
       setErrorText(t("unavailableError"));
@@ -176,8 +167,7 @@ export function AssistantChat({
         role: "assistant",
         content: welcomeText,
         toolsUsed: [],
-        sources: [],
-      },
+        sources: [] },
     ];
     updateMessages(reset);
     setErrorText("");
@@ -392,8 +382,7 @@ export function AssistantWidget({ role }) {
       role: "assistant",
       content: welcomeText,
       toolsUsed: [],
-      sources: [],
-    },
+      sources: [] },
   ]);
 
   // Restore conversation from sessionStorage on mount / role change
@@ -421,8 +410,7 @@ export function AssistantWidget({ role }) {
           role: "assistant",
           content: welcomeText,
           toolsUsed: [],
-          sources: [],
-        },
+          sources: [] },
       ]);
     }, 0);
     return () => clearTimeout(timer);
