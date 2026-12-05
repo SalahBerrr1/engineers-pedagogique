@@ -5,6 +5,35 @@ const { PrismaClient } = require("@prisma/client");
 
 const prisma = new PrismaClient();
 
+function generateWorkingSlots(startTime = "08:00", endTime = "17:00", sessionDuration = 90, breakDuration = 10, lunchDuration = 60) {
+  const toMin = (hhmm) => {
+    const [h, m] = String(hhmm || "").split(":").map(Number);
+    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
+  };
+  const toHHMM = (mins) =>
+    `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+  const startMin = toMin(startTime);
+  const endMin = toMin(endTime);
+  if (startMin === null || endMin === null || endMin - startMin < sessionDuration) {
+    return ["08:00 - 09:30", "09:40 - 11:10", "11:20 - 12:50", "14:00 - 15:30", "15:40 - 17:10"];
+  }
+  const available = Math.max(0, endMin - startMin - lunchDuration);
+  const maxSlots = Math.floor(available / Math.max(1, sessionDuration + breakDuration));
+  const slots = [];
+  let cur = startMin;
+  let lunchDone = lunchDuration === 0;
+  while (slots.length < maxSlots && cur + sessionDuration <= endMin) {
+    const end = cur + sessionDuration;
+    slots.push(`${toHHMM(cur)} - ${toHHMM(end)}`);
+    cur = end + breakDuration;
+    if (!lunchDone && end >= 12 * 60) {
+      cur += lunchDuration;
+      lunchDone = true;
+    }
+  }
+  return slots.length > 0 ? slots : ["08:00 - 09:30", "09:40 - 11:10", "11:20 - 12:50", "14:00 - 15:30"];
+}
+
 function hashPassword(plain) {
   const salt = crypto.randomBytes(16).toString("hex");
   const derived = crypto.scryptSync(String(plain), salt, 64).toString("hex");
@@ -23,14 +52,56 @@ async function main() {
   const faculties = ["FAC-ENG", "FAC-SCI", "FAC-TECH", "FAC-MATH", "FAC-INFO"];
   const specialties = ["CS", "Math", "Physics", "Electronics", "Software"];
   const levels = ["L1", "L2", "L3", "M1", "M2"];
-  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-  const timeSlots = [
-    "08:00 - 09:30",
-    "09:40 - 11:10",
-    "11:20 - 12:50",
-    "14:00 - 15:30",
-    "15:40 - 17:10",
-  ];
+  const activeCfg = await prisma.timetableConfig.findFirst({ orderBy: { id: "asc" } });
+  const days =
+    Array.isArray(activeCfg?.workingDays) && activeCfg.workingDays.length > 0
+      ? activeCfg.workingDays
+      : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+  const timeSlots = generateWorkingSlots(
+    activeCfg?.startTime || "08:00",
+    activeCfg?.endTime || "17:00",
+    activeCfg?.sessionDuration ?? 90,
+    activeCfg?.breakDuration ?? 10,
+    activeCfg?.lunchDuration ?? 60
+  );
+
+  // 0. Faculty (unique: code, name)
+  {
+    let count = await prisma.faculty.count();
+    const target = targetFor(34);
+    const coreFaculties = [
+      { code: "FAC-ENG", name: "Faculty of Engineering & Computer Science", deanName: "Prof. Mourad Benali" },
+      { code: "FAC-SCI", name: "Faculty of Exact Sciences", deanName: "Prof. Nadia Khelifi" },
+      { code: "FAC-TECH", name: "Faculty of Technology", deanName: "Prof. Karim Mansouri" },
+      { code: "FAC-MATH", name: "Faculty of Mathematics", deanName: "Prof. Amine Alami" },
+      { code: "FAC-INFO", name: "Faculty of Informatics", deanName: "Prof. Samira Haddad" },
+      { code: "FAC-ECO", name: "Faculty of Economics & Management", deanName: "Prof. Youssef Toumi" },
+    ];
+    for (const f of coreFaculties) {
+      if (count >= target) break;
+      const exists = await prisma.faculty.findFirst({
+        where: { OR: [{ code: f.code }, { name: f.name }] },
+      });
+      if (!exists) {
+        await prisma.faculty.create({ data: f });
+        count++;
+      }
+    }
+    for (let i = 1; count < target; i++) {
+      const code = `FAC-UBMA-${String(i).padStart(2, "0")}`;
+      const name = `UBMA Academic Faculty ${i}`;
+      const exists = await prisma.faculty.findFirst({
+        where: { OR: [{ code }, { name }] },
+      });
+      if (!exists) {
+        await prisma.faculty.create({
+          data: { code, name, deanName: `Prof. Dean Representative ${i}` },
+        });
+        count++;
+      }
+    }
+    console.log(`Faculty -> ${count}`);
+  }
 
   // 1. Department (unique: name, code)
   {
@@ -303,18 +374,40 @@ async function main() {
     console.log(`RoomAttribution -> ${count}`);
   }
 
-  // 10. Session
+  // 10. Session (aligned to active TimetableConfig workingDays & timeSlots with varied heatmap density)
   {
     let count = await prisma.session.count();
-    const target = targetFor(10);
-    const statuses = ["PUBLISHED", "PUBLISHED", "DRAFT", "CANCELLED", "TEACHER_ABSENT"];
+    const target = 56;
+    const statuses = ["PUBLISHED", "PUBLISHED", "PUBLISHED", "DRAFT", "TEACHER_ABSENT"];
     const types = ["CM", "TD", "TP"];
+    const availRooms = rooms.filter((r) => r.status !== "MAINTENANCE");
+    const roomPool = availRooms.length > 0 ? availRooms : rooms;
+
+    // Distribute sessions unevenly across slots so the Room Occupancy Heatmap shows
+    // realistic variation (peak slots, moderate slots, low slots, and quiet slots)
+    const weightedSlots = [
+      { dayIdx: 0, slotIdx: 0 },
+      { dayIdx: 0, slotIdx: 0 },
+      { dayIdx: 0, slotIdx: 1 },
+      { dayIdx: 1, slotIdx: 0 },
+      { dayIdx: 1, slotIdx: 1 },
+      { dayIdx: 1, slotIdx: 1 },
+      { dayIdx: 2, slotIdx: 0 },
+      { dayIdx: 2, slotIdx: 2 },
+      { dayIdx: 3, slotIdx: 1 },
+      { dayIdx: 4, slotIdx: 0 },
+    ];
+
     for (let i = count; i < target; i++) {
       const type = types[i % types.length];
       const mod = modules[i % modules.length];
       const teacher = teachers[i % teachers.length];
-      const room = rooms[i % rooms.length];
+      const room = roomPool[i % roomPool.length];
       const grp = type === "CM" ? null : groups[i % groups.length];
+      const pick = weightedSlots[i % weightedSlots.length];
+      const day = days[pick.dayIdx % days.length];
+      const time = timeSlots[pick.slotIdx % timeSlots.length];
+
       await prisma.session.create({
         data: {
           moduleId: mod.id,
@@ -322,11 +415,11 @@ async function main() {
           teacherId: teacher.id,
           roomId: room.id,
           type,
-          academicYear: "2025-2026",
-          semester: i % 3 === 0 ? "S2" : "S1",
-          day: days[i % days.length],
-          time: timeSlots[i % timeSlots.length],
-          mode: i % 7 === 0 ? "RAMADAN" : "NORMAL",
+          academicYear: activeCfg?.academicYear || "2025-2026",
+          semester: activeCfg?.semester || "S1",
+          day,
+          time,
+          mode: "NORMAL",
           status: statuses[i % statuses.length],
         },
       });

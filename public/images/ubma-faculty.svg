@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="45%" stop-color="#1e3a8a"/>
+      <stop offset="85%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.78" cy="0.2" r="0.38">
+      <stop offset="0%" stop-color="#fde68a" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#60a5fa" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#1d4ed8" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="stoneDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+    <linearGradient id="plaza" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="goldAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="50%" stop-color="#fcd34d"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sky & Mediterranean Sun Glow -->
+  <rect width="1200" height="900" fill="url(#sky)"/>
+  <rect width="1200" height="900" fill="url(#sunGlow)"/>
+
+  <!-- Subtle distant Annaba mountains (Edough silhouette) -->
+  <path d="M0 570 Q180 460 390 520 T820 495 T1200 540 L1200 720 L0 720 Z" fill="#0f172a" fill-opacity="0.35"/>
+
+  <!-- Plaza Ground -->
+  <rect x="0" y="640" width="1200" height="260" fill="url(#plaza)"/>
+  <!-- Perspective Plaza Lines -->
+  <g stroke="#38bdf8" stroke-opacity="0.16" stroke-width="1.5">
+    <line x1="600" y1="640" x2="100" y2="900"/>
+    <line x1="600" y1="640" x2="350" y2="900"/>
+    <line x1="600" y1="640" x2="600" y2="900"/>
+    <line x1="600" y1="640" x2="850" y2="900"/>
+    <line x1="600" y1="640" x2="1100" y2="900"/>
+    <line x1="0" y1="700" x2="1200" y2="700"/>
+    <line x1="0" y1="770" x2="1200" y2="770"/>
+    <line x1="0" y1="845" x2="1200" y2="845"/>
+  </g>
+
+  <!-- Left Academic Wing -->
+  <rect x="70" y="360" width="310" height="280" rx="6" fill="url(#stoneDark)"/>
+  <rect x="92" y="388" width="266" height="218" fill="url(#glass)"/>
+  <!-- Window Mullions Left Wing -->
+  <g stroke="#e2e8f0" stroke-width="4">
+    <line x1="158" y1="388" x2="158" y2="606"/>
+    <line x1="225" y1="388" x2="225" y2="606"/>
+    <line x1="292" y1="388" x2="292" y2="606"/>
+    <line x1="92" y1="460" x2="358" y2="460"/>
+    <line x1="92" y1="533" x2="358" y2="533"/>
+  </g>
+
+  <!-- Right Academic Wing -->
+  <rect x="820" y="360" width="310" height="280" rx="6" fill="url(#stoneDark)"/>
+  <rect x="842" y="388" width="266" height="218" fill="url(#glass)"/>
+  <!-- Window Mullions Right Wing -->
+  <g stroke="#e2e8f0" stroke-width="4">
+    <line x1="908" y1="388" x2="908" y2="606"/>
+    <line x1="975" y1="388" x2="975" y2="606"/>
+    <line x1="1042" y1="388" x2="1042" y2="606"/>
+    <line x1="842" y1="460" x2="1108" y2="460"/>
+    <line x1="842" y1="533" x2="1108" y2="533"/>
+  </g>
+
+  <!-- Main Central Faculty Pavilion -->
+  <rect x="330" y="250" width="540" height="390" rx="8" fill="url(#stone)"/>
+  <!-- Architectural Roof Overhang & Gold Accent -->
+  <rect x="305" y="232" width="590" height="24" rx="4" fill="#f8fafc"/>
+  <rect x="305" y="256" width="590" height="6" fill="url(#goldAccent)"/>
+
+  <!-- Upper Glass Curtain Wall -->
+  <rect x="368" y="286" width="464" height="175" rx="4" fill="url(#glass)"/>
+  <g stroke="#f8fafc" stroke-width="4" stroke-opacity="0.85">
+    <line x1="445" y1="286" x2="445" y2="461"/>
+    <line x1="522" y1="286" x2="522" y2="461"/>
+    <line x1="600" y1="286" x2="600" y2="461"/>
+    <line x1="678" y1="286" x2="678" y2="461"/>
+    <line x1="755" y1="286" x2="755" y2="461"/>
+    <line x1="368" y1="344" x2="832" y2="344"/>
+    <line x1="368" y1="402" x2="832" y2="402"/>
+  </g>
+
+  <!-- Grand Entrance Arches & Columns -->
+  <rect x="368" y="480" width="464" height="160" fill="#0f172a" fill-opacity="0.82"/>
+  <!-- 3 Illuminated Mediterranean-Modern Arches -->
+  <path d="M402 640 L402 542 A48 48 0 0 1 498 542 L498 640 Z" fill="url(#glass)"/>
+  <path d="M540 640 L540 532 A60 60 0 0 1 660 532 L660 640 Z" fill="#38bdf8" fill-opacity="0.35" stroke="#fcd34d" stroke-width="3"/>
+  <path d="M702 640 L702 542 A48 48 0 0 1 798 542 L798 640 Z" fill="url(#glass)"/>
+
+  <!-- Entrance Pillars -->
+  <rect x="356" y="472" width="22" height="168" fill="#f8fafc"/>
+  <rect x="510" y="472" width="20" height="168" fill="#f8fafc"/>
+  <rect x="670" y="472" width="20" height="168" fill="#f8fafc"/>
+  <rect x="822" y="472" width="22" height="168" fill="#f8fafc"/>
+
+  <!-- Grand Entrance Steps -->
+  <rect x="440" y="640" width="320" height="14" fill="#e2e8f0"/>
+  <rect x="415" y="654" width="370" height="16" fill="#cbd5e1"/>
+  <rect x="390" y="670" width="420" height="18" fill="#94a3b8"/>
+
+  <!-- Stylized Palm Trees (Mediterranean Annaba Campus) -->
+  <g fill="#0f172a" fill-opacity="0.72">
+    <!-- Left Palm -->
+    <path d="M135 660 Q145 580 155 510 L166 510 Q158 580 150 660 Z"/>
+    <path d="M160 512 Q100 475 68 505 Q115 505 160 518 Z"/>
+    <path d="M160 512 Q120 450 105 462 Q132 486 160 515 Z"/>
+    <path d="M160 512 Q178 448 212 465 Q182 486 160 515 Z"/>
+    <path d="M160 512 Q218 478 242 512 Q196 504 160 518 Z"/>
+    <!-- Right Palm -->
+    <path d="M1065 660 Q1055 580 1045 510 L1034 510 Q1042 580 1050 660 Z"/>
+    <path d="M1040 512 Q1100 475 1132 505 Q1085 505 1040 518 Z"/>
+    <path d="M1040 512 Q1080 450 1095 462 Q1068 486 1040 515 Z"/>
+    <path d="M1040 512 Q1022 448 988 465 Q1018 486 1040 515 Z"/>
+    <path d="M1040 512 Q982 478 958 512 Q1004 504 1040 518 Z"/>
+  </g>
+</svg>

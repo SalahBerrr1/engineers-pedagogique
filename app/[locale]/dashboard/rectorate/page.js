@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { RectorateAnalyticsCharts } from "@/components/RectorateAnalyticsCharts";
+import { RoomOccupancyHeatmap } from "@/components/RoomOccupancyHeatmap";
 
 export default function RectorateGlobalDashboardPage() {
   const router = useRouter();
@@ -151,6 +152,9 @@ export default function RectorateGlobalDashboardPage() {
 
       {/* N3 Exclusion Analytics Charts Section */}
       <RectorateAnalyticsCharts />
+
+      {/* Campus Room Occupancy Heatmap */}
+      <RoomOccupancyHeatmap />
 
       {/* 4 Global KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

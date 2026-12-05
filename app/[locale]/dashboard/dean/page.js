@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { DeanAnalyticsCharts } from "@/components/DeanAnalyticsCharts";
+import { RoomOccupancyHeatmap } from "@/components/RoomOccupancyHeatmap";
 
 const ROLE_REDIRECTS = {
   N1: "/dashboard/n1",
@@ -340,6 +341,9 @@ export default function DeanDashboardPage() {
       <DeanAnalyticsCharts
         refreshKey={`${rooms.map((r) => `${r.id}:${r.status}`).join("|")}|${departmentsList.length}`}
       />
+
+      {/* Campus Room Occupancy Heatmap */}
+      <RoomOccupancyHeatmap />
 
       {/* Faculty Statistics Section */}
       <section className="space-y-4">

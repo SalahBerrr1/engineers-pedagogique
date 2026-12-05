@@ -3,7 +3,11 @@
     "title": "PUI Pédagogie",
     "subtitle": "Portail Universitaire",
     "portalTitle": "PUI — Portail Pédagogique",
-    "portalSubtitle": "Connectez-vous pour accéder à votre emploi du temps, vos présences et vos ressources"
+    "portalSubtitle": "Connectez-vous pour accéder à votre emploi du temps, vos présences et vos ressources",
+    "universityAcronym": "UBMA · Annaba",
+    "universityName": "Université Badji Mokhtar — Annaba",
+    "facultyLabel": "Faculté des Sciences de l'Ingénieur",
+    "universitySlogan": "Savoir, Innovation & Excellence Académique"
   },
   "Navigation": {
     "loggedInAs": "Connecté en tant que :",
@@ -45,7 +49,11 @@
     "dean": "Doyen (N2)",
     "rectorate": "Rectorat (N3)",
     "missingCredentials": "Veuillez saisir votre email et votre mot de passe.",
-    "unrecognizedRole": "Rôle non reconnu. Utilisez un email contenant 'n1', 'n2'/'dean', 'n3', 'teacher' ou 'student'."
+    "unrecognizedRole": "Rôle non reconnu. Utilisez un email contenant 'n1', 'n2'/'dean', 'n3', 'teacher' ou 'student'.",
+    "welcomeBack": "Connectez-vous avec vos identifiants universitaires pour continuer.",
+    "featureTimetable": "Emplois du temps intelligents",
+    "featureQr": "Présences QR en direct",
+    "featureAi": "Assistant IA Académique"
   },
   "N1Dashboard": {
     "title": "Tableau de bord Chef de Département (N1)",
@@ -659,6 +667,28 @@
     "sessionsCount": "séance(s)",
     "loading": "Chargement des emplois du temps...",
     "loadError": "Échec du chargement des emplois du temps."
+  },
+  "RoomHeatmap": {
+    "title": "Carte Thermique d'Occupation des Salles",
+    "subtitle": "Saturation des salles en temps réel par jour et créneau. Cliquez sur une case pour voir les salles libres.",
+    "allRooms": "Toutes",
+    "mode_NORMAL": "Normal",
+    "mode_RAMADAN": "Ramadan",
+    "mode_EXAM": "Examen",
+    "avgOccupancy": "Occupation Moyenne",
+    "activeRooms": "salles actives",
+    "inMaintenance": "maintenance",
+    "peakSlot": "Créneau le Plus Chargé",
+    "quietestSlot": "Créneau le Plus Calme (Idéal Rattrapage)",
+    "occupied": "occupé",
+    "clickHint": "Cliquez sur une case pour afficher toutes les salles libres à ce créneau",
+    "time": "Horaire",
+    "loading": "Calcul de la carte thermique des salles...",
+    "loadError": "Échec du chargement de la carte thermique.",
+    "freeRoomsAtSlot": "salle(s) libre(s)",
+    "noFreeRooms": "Toutes les salles compatibles sont occupées sur ce créneau.",
+    "close": "Fermer",
+    "more": "autres"
   },
   "Common": {
     "save": "Enregistrer",

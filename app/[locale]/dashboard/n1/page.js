@@ -9,6 +9,7 @@ import {
   generateWorkingTimeSlots } from "@/lib/timetable";
 import { ProgresSyncCard } from "@/components/ProgresSyncCard";
 import { ReasonModal } from "@/components/ReasonModal";
+import { RoomOccupancyHeatmap } from "@/components/RoomOccupancyHeatmap";
 
 const YEARS = [1, 2, 3];
 const SPECIALTIES = ["CS", "Math"];
@@ -2805,6 +2806,12 @@ export default function N1DashboardPage() {
           </div>
         )}
       </section>
+
+      {/* Campus Room Occupancy Heatmap */}
+      <div className="no-print">
+        <RoomOccupancyHeatmap />
+      </div>
+
       <ReasonModal
         open={pendingEditReasonOpen}
         submitting={isSavingEdit}

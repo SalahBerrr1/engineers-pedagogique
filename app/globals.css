@@ -66,6 +66,114 @@ html[lang="ar"] body {
   color: #94a3b8;
 }
 
+@keyframes kenBurns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.07) translate3d(-1.5%, -1%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cinematicVideoPan {
+  0% {
+    transform: scale(1.08) translate3d(-2.5%, 0.5%, 0);
+  }
+  25% {
+    transform: scale(1.17) translate3d(2%, -1.5%, 0);
+  }
+  50% {
+    transform: scale(1.12) translate3d(3%, 1.2%, 0);
+  }
+  75% {
+    transform: scale(1.18) translate3d(-1.8%, -1%, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-2.5%, 0.5%, 0);
+  }
+}
+
+@keyframes lightSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateX(140%) skewX(-18deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(140%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes logoHaloPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.85;
+  }
+}
+
+.animate-cinematic-pan {
+  animation: cinematicVideoPan 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-light-sweep {
+  animation: lightSweep 11s ease-in-out infinite;
+}
+
+.animate-logo-halo {
+  animation: logoHaloPulse 4.5s ease-in-out infinite;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-ken-burns {
+  animation: kenBurns 22s ease-in-out infinite;
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade-in-up-delay {
+  animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+}
+
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
 @page {
   size: landscape;
   margin: 10mm;

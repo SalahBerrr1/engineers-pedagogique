@@ -3,7 +3,11 @@
     "title": "PUI Pédagogie",
     "subtitle": "University Portal",
     "portalTitle": "PUI — Pédagogie Portal",
-    "portalSubtitle": "Sign in to access your university timetable, attendance, and resources"
+    "portalSubtitle": "Sign in to access your university timetable, attendance, and resources",
+    "universityAcronym": "UBMA · Annaba",
+    "universityName": "Badji Mokhtar University — Annaba",
+    "facultyLabel": "Faculty of Engineering & Sciences",
+    "universitySlogan": "Knowledge, Innovation & Academic Excellence"
   },
   "Navigation": {
     "loggedInAs": "Logged in as:",
@@ -45,7 +49,11 @@
     "dean": "Dean (N2)",
     "rectorate": "Rectorate (N3)",
     "missingCredentials": "Please enter both email and password.",
-    "unrecognizedRole": "Unrecognized role. Use an email containing 'n1', 'n2'/'dean', 'n3', 'teacher', or 'student'."
+    "unrecognizedRole": "Unrecognized role. Use an email containing 'n1', 'n2'/'dean', 'n3', 'teacher', or 'student'.",
+    "welcomeBack": "Sign in with your university credentials to continue.",
+    "featureTimetable": "Smart Timetables",
+    "featureQr": "Live QR Attendance",
+    "featureAi": "AI Academic Assistant"
   },
   "N1Dashboard": {
     "title": "Department Head Dashboard (N1)",
@@ -659,6 +667,28 @@
     "sessionsCount": "session(s)",
     "loading": "Loading timetables...",
     "loadError": "Failed to load timetable data."
+  },
+  "RoomHeatmap": {
+    "title": "Campus Room Occupancy Heatmap",
+    "subtitle": "Live room saturation across working days and time slots. Click any cell to inspect free rooms.",
+    "allRooms": "All Rooms",
+    "mode_NORMAL": "Normal",
+    "mode_RAMADAN": "Ramadan",
+    "mode_EXAM": "Exam",
+    "avgOccupancy": "Average Occupancy",
+    "activeRooms": "active rooms",
+    "inMaintenance": "maintenance",
+    "peakSlot": "Peak Congestion Slot",
+    "quietestSlot": "Quietest Slot (Best for Rattrapage)",
+    "occupied": "occupied",
+    "clickHint": "Click any slot square to list all free rooms at that time",
+    "time": "Time",
+    "loading": "Computing room occupancy heatmap...",
+    "loadError": "Failed to load room occupancy heatmap.",
+    "freeRoomsAtSlot": "free room(s)",
+    "noFreeRooms": "All compatible rooms are occupied during this time slot.",
+    "close": "Close",
+    "more": "more"
   },
   "Common": {
     "save": "Save",
