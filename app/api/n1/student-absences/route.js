@@ -11,22 +11,31 @@ export async function GET(request) {
       );
     }
 
-    const students = await prisma.user.findMany({
-      where: { role: "STUDENT" },
-      include: {
-        group: true,
-        attendanceRecords: {
-          where: { status: "ABSENT" },
-          select: { id: true },
+    const [students, utilisateurs] = await Promise.all([
+      prisma.user.findMany({
+        where: { role: "STUDENT" },
+        include: {
+          group: true,
+          attendanceRecords: {
+            where: { status: "ABSENT" },
+            select: { id: true },
+          },
+          exclusionRequests: {
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: { id: true, status: true },
+          },
         },
-        exclusionRequests: {
-          orderBy: { createdAt: "desc" },
-          take: 1,
-          select: { id: true, status: true },
-        },
-      },
-      orderBy: { name: "asc" },
-    });
+        orderBy: { name: "asc" },
+      }),
+      prisma.utilisateur.findMany({
+        select: { email: true, matricule: true },
+      }),
+    ]);
+
+    const matriculeByEmail = new Map(
+      utilisateurs.map((u) => [u.email.toLowerCase(), u.matricule])
+    );
 
     const groupedMap = new Map();
 
@@ -39,6 +48,8 @@ export async function GET(request) {
         id: student.id,
         name: student.name,
         email: student.email,
+        progresStudentId:
+          matriculeByEmail.get(student.email.toLowerCase()) || null,
         group: student.group?.name || "Unassigned",
         absences: student.attendanceRecords.length,
         exclusionStatus: student.exclusionRequests[0]?.status || null,

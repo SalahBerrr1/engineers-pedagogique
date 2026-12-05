@@ -8,6 +8,7 @@ import {
   calculateMaxWeeklyCapacity,
   generateWorkingTimeSlots,
 } from "@/lib/timetable";
+import { ProgresSyncCard } from "@/components/ProgresSyncCard";
 
 const YEARS = [1, 2, 3];
 const SPECIALTIES = ["CS", "Math"];
@@ -1303,6 +1304,18 @@ export default function N1DashboardPage() {
           {config.academicYear} · {config.semester}
         </span>
       </div>
+
+      {/* National System (PROGRES) Integration Card */}
+      <ProgresSyncCard
+        onSynced={async () => {
+          try {
+            const refreshedGroups = await fetchJson("/api/groups");
+            if (Array.isArray(refreshedGroups)) setGroups(refreshedGroups);
+          } catch {
+            // ignore refresh error
+          }
+        }}
+      />
 
       {/* 3-Way Timetable Mode Switcher (RG-02 / E-00) */}
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">

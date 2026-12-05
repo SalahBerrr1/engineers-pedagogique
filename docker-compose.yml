@@ -12,7 +12,7 @@ services:
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U pui_admin -d pui_r2"]
+      test: [ "CMD-SHELL", "pg_isready -U pui_admin -d pui_r2" ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -26,11 +26,27 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      progres_mock:
+        # ← ADDED
+        condition: service_started # ← ADDED
     environment:
       DATABASE_URL: "postgresql://pui_admin:pui_secret_password@db:5432/pui_r2?schema=public"
+      PROGRES_MOCK_URL: "http://progres_mock:8001" # ← ADDED
       NODE_ENV: "production"
     ports:
       - "3000:3000"
+
+  progres_mock:
+    # ← ADDED (whole service)
+    image: python:3.12-slim
+    container_name: pui_r2_progres_mock
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./progres_mock:/app
+    command: sh -c "pip install --no-cache-dir fastapi uvicorn && uvicorn main:app --host 0.0.0.0 --port 8001"
+    ports:
+      - "8001:8001"
 
 volumes:
   pg_data:
