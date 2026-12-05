@@ -32,6 +32,8 @@ services:
     environment:
       DATABASE_URL: "postgresql://pui_admin:pui_secret_password@db:5432/pui_r2?schema=public"
       PROGRES_MOCK_URL: "http://progres_mock:8001" # ← ADDED
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-2.5-flash}"
       NODE_ENV: "production"
     ports:
       - "3000:3000"

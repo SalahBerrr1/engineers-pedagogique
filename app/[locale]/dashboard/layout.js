@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { AssistantWidget } from "@/components/AssistantWidget";
 
 const ROLE_CONFIG = {
   N1: {
@@ -408,6 +409,16 @@ export default function DashboardLayout({ children }) {
                   ),
                 },
                 {
+                  name: tNav("aiAssistant"),
+                  href: withLocale("/dashboard/student/assistant"),
+                  active: normalizedPathname === "/dashboard/student/assistant",
+                  icon: (
+                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z" />
+                    </svg>
+                  ),
+                },
+                {
                   name: tNav("emailOutbox"),
                   href: withLocale("/dashboard/emails"),
                   active: normalizedPathname === "/dashboard/emails",
@@ -480,10 +491,13 @@ export default function DashboardLayout({ children }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-20 sm:p-6 sm:pb-20 lg:p-8 lg:pb-20">
           {children}
         </main>
       </div>
+
+      {/* Floating Role-Aware AI Assistant (mounted once for all authenticated dashboard pages) */}
+      <AssistantWidget role={role} />
     </div>
   );
 }

@@ -22,6 +22,7 @@
     "universityCalendar": "Calendrier Universitaire",
     "facultiesOverview": "Vue des Facultés",
     "auditExclusions": "Audit des Exclusions",
+    "aiAssistant": "Assistant IA",
     "logout": "Déconnexion",
     "language": "Langue",
     "theme": "Thème",
@@ -393,6 +394,84 @@
     "noGrades": "Aucune note enregistrée dans PROGRES pour ce semestre.",
     "notFoundInProgres": "Cet étudiant n'a aucun dossier dans le système national PROGRES.",
     "close": "Fermer"
+  },
+  "StudentAssistant": {
+    "badge": "Portail Étudiant · IA Lecture seule",
+    "title": "Assistant Académique IA",
+    "subtitle": "Posez vos questions sur votre emploi du temps, vos examens, vos absences, vos justificatifs ou les règlements.",
+    "welcome": "Bonjour ! Je suis votre assistant académique intelligent. Je peux vous aider avec votre emploi du temps, vos examens, vos absences et les procédures universitaires. Comment puis-je vous aider ?",
+    "chips": {
+      "timetable": "Voir mon emploi du temps",
+      "nextExam": "Quand est mon prochain examen ?",
+      "absences": "Combien d'absences ai-je ?",
+      "justify": "Comment justifier une absence ?",
+      "regulations": "Consulter les règlements universitaires"
+    },
+    "placeholder": "Posez votre question (Français, Anglais, Arabe, Darija)...",
+    "send": "Envoyer",
+    "typing": "Consultation de votre dossier universitaire...",
+    "toolsLabel": "Outils utilisés",
+    "sourcesLabel": "Sources",
+    "unavailableError": "L'assistant IA est momentanément indisponible. Veuillez réessayer.",
+    "retry": "Réessayer",
+    "clearChat": "Nouvelle conversation",
+    "openWidget": "Ouvrir l'Assistant IA",
+    "closeWidget": "Fermer l'Assistant IA",
+    "readOnlyHint": "Assistant en lecture seule · Ne peut modifier aucun dossier universitaire.",
+    "roles": {
+      "STUDENT": {
+        "badge": "Étudiant (A1) · Assistant IA",
+        "welcome": "Bonjour ! Je suis votre assistant académique intelligent. Je peux vous aider avec votre emploi du temps, vos examens, vos absences et les procédures universitaires. Comment puis-je vous aider ?",
+        "chips": [
+          "Voir mon emploi du temps",
+          "Quand est mon prochain examen ?",
+          "Combien d'absences ai-je ?",
+          "Comment justifier une absence ?",
+          "Consulter les règlements universitaires"
+        ]
+      },
+      "TEACHER": {
+        "badge": "Enseignant (A2) · Assistant IA",
+        "welcome": "Bonjour ! Je suis votre assistant enseignant PUI. Je peux consulter votre emploi du temps, le statut QR de vos séances du jour, vos ressources déposées et vos fiches de vœux.",
+        "chips": [
+          "Quelle est ma prochaine séance ?",
+          "Statut QR de mes séances aujourd'hui",
+          "Mes ressources",
+          "Mon statut de vœux",
+          "Règlement des absences"
+        ]
+      },
+      "N1": {
+        "badge": "Chef de Département (N1) · Assistant IA",
+        "welcome": "Bonjour ! Je suis votre assistant N1. Je peux vérifier les étudiants aux seuils d'absence (5+ et 6+), les justificatifs en attente et l'état de l'emploi du temps de votre département.",
+        "chips": [
+          "Quels étudiants sont à 6 absences ?",
+          "Justificatifs en attente",
+          "État de l'emploi du temps",
+          "Règlement des absences"
+        ]
+      },
+      "N2": {
+        "badge": "Doyen (N2) · Assistant IA",
+        "welcome": "Bonjour ! Je suis votre assistant Doyen (N2). Je peux consulter l'état des salles (disponibles / maintenance), les attributions par département et la liste des départements.",
+        "chips": [
+          "Combien de salles en maintenance ?",
+          "Salles par département",
+          "Liste des départements",
+          "Règlements universitaires"
+        ]
+      },
+      "N3": {
+        "badge": "Rectorat (N3) · Assistant IA",
+        "welcome": "Bonjour ! Je suis votre assistant Rectorat (N3). Je peux consulter les demandes d'exclusion reçues et les règlements universitaires officiels.",
+        "chips": [
+          "Demandes d'exclusion reçues",
+          "Règlement des absences",
+          "Procédure des examens",
+          "Procédure de justification"
+        ]
+      }
+    }
   },
   "Common": {
     "save": "Enregistrer",
