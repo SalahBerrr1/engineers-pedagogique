@@ -413,6 +413,14 @@
     "toolsLabel": "Outils utilisés",
     "sourcesLabel": "Sources",
     "unavailableError": "L'assistant IA est momentanément indisponible. Veuillez réessayer.",
+    "errors": {
+      "LLM_AUTH": "Échec d'authentification du fournisseur IA. Vérifiez la clé serveur.",
+      "LLM_CREDITS": "Crédits insuffisants sur le fournisseur IA.",
+      "LLM_MODEL": "Le modèle IA configuré ne supporte pas les outils ou est introuvable.",
+      "LLM_QUOTA": "Limite de requêtes atteinte. Patientez quelques secondes et réessayez.",
+      "TOOL_ERROR": "Impossible de lire les données universitaires. Veuillez réessayer.",
+      "ASSISTANT_UNAVAILABLE": "L'assistant IA est momentanément indisponible. Veuillez réessayer."
+    },
     "retry": "Réessayer",
     "clearChat": "Nouvelle conversation",
     "openWidget": "Ouvrir l'Assistant IA",

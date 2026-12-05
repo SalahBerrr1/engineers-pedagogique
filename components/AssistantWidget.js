@@ -125,7 +125,19 @@ export function AssistantChat({
 
       const data = await res.json();
       if (!res.ok) {
-        setErrorText(t("unavailableError"));
+        const knownCodes = [
+          "LLM_AUTH",
+          "LLM_CREDITS",
+          "LLM_MODEL",
+          "LLM_QUOTA",
+          "TOOL_ERROR",
+          "ASSISTANT_UNAVAILABLE",
+        ];
+        const msg =
+          data?.error && knownCodes.includes(data.error)
+            ? t(`errors.${data.error}`)
+            : t("unavailableError");
+        setErrorText(msg);
         setLastFailedPrompt(trimmed);
         return;
       }

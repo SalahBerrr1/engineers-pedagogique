@@ -413,6 +413,14 @@
     "toolsLabel": "Tools used",
     "sourcesLabel": "Sources",
     "unavailableError": "The AI Assistant is currently unavailable. Please try again in a moment.",
+    "errors": {
+      "LLM_AUTH": "AI Assistant authentication failed. Check the server API key.",
+      "LLM_CREDITS": "AI Assistant credits exhausted on the LLM provider.",
+      "LLM_MODEL": "Configured AI model does not support tool calling or is unavailable.",
+      "LLM_QUOTA": "Rate limit reached. Please wait a moment and retry.",
+      "TOOL_ERROR": "Unable to read university records right now. Please retry.",
+      "ASSISTANT_UNAVAILABLE": "The AI Assistant is currently unavailable. Please try again."
+    },
     "retry": "Retry",
     "clearChat": "New conversation",
     "openWidget": "Open AI Assistant",
