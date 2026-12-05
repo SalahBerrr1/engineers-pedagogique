@@ -1,8 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
+
+function extractQrToken(rawValue) {
+  const trimmed = String(rawValue || "").trim();
+  if (!trimmed) return "";
+  if (trimmed.includes("/attend/")) {
+    const afterAttend = trimmed.split("/attend/").pop() || "";
+    return afterAttend.split(/[?#]/)[0].replace(/\/+$/, "").trim().toUpperCase();
+  }
+  return trimmed.toUpperCase();
+}
 
 const STUDENT_TIMETABLE = [
   {
@@ -55,6 +65,11 @@ export default function StudentDashboardPage() {
   const [justificationFiles, setJustificationFiles] = useState({});
   const [justificationComments, setJustificationComments] = useState({});
   const [submittingId, setSubmittingId] = useState(null);
+  const [manualCode, setManualCode] = useState("");
+  const [submittingCode, setSubmittingCode] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const codeInputRef = useRef(null);
+  const scanLockRef = useRef(false);
 
   const loadAbsences = async (email) => {
     const res = await fetch(
@@ -108,8 +123,116 @@ export default function StudentDashboardPage() {
     };
   }, []);
 
+  const submitAttendanceCode = async (rawValue) => {
+    const token = extractQrToken(rawValue);
+    if (!token) {
+      toast.error("Please enter or scan a session code.");
+      return false;
+    }
+
+    setSubmittingCode(true);
+    try {
+      const res = await fetch("/api/attendance/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Unable to verify QR code.");
+      }
+
+      if (data.alreadyRecorded) {
+        toast.success(
+          `Attendance already recorded${data.moduleName ? `: ${data.moduleName}` : "."}`
+        );
+      } else {
+        toast.success(
+          `Attendance recorded${data.moduleName ? `: ${data.moduleName}` : "."}`
+        );
+      }
+
+      setManualCode("");
+      const email = localStorage.getItem("pui_email") || "student@pui.edu";
+      const updated = await loadAbsences(email);
+      setAbsenceData(updated);
+      return true;
+    } catch (err) {
+      toast.error(err.message || "Unable to record attendance.");
+      return false;
+    } finally {
+      setSubmittingCode(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!scannerOpen) return;
+
+    let cancelled = false;
+    let html5QrCode = null;
+    scanLockRef.current = false;
+
+    const startScanner = async () => {
+      try {
+        const { Html5Qrcode } = await import("html5-qrcode");
+        if (cancelled) return;
+
+        html5QrCode = new Html5Qrcode("student-qr-reader");
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          async (decodedText) => {
+            if (scanLockRef.current || cancelled) return;
+            scanLockRef.current = true;
+            try {
+              await html5QrCode?.stop();
+              html5QrCode?.clear();
+            } catch {
+              // ignore cleanup errors
+            }
+            setScannerOpen(false);
+            await submitAttendanceCode(decodedText);
+          },
+          () => {}
+        );
+      } catch {
+        if (!cancelled) {
+          setScannerOpen(false);
+          toast.error("Camera unavailable (HTTPS required on network IPs). Enter the code below.");
+          codeInputRef.current?.focus();
+        }
+      }
+    };
+
+    startScanner();
+
+    return () => {
+      cancelled = true;
+      if (html5QrCode) {
+        html5QrCode
+          .stop()
+          .then(() => html5QrCode.clear())
+          .catch(() => {});
+      }
+    };
+  }, [scannerOpen]);
+
   const handleScanQr = () => {
-    toast("Open your phone camera to scan your teacher's QR code.");
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices ||
+      !navigator.mediaDevices.getUserMedia
+    ) {
+      toast.error("Camera access requires HTTPS. Enter the session code below.");
+      codeInputRef.current?.focus();
+      return;
+    }
+    setScannerOpen(true);
+  };
+
+  const handleManualCodeSubmit = async (e) => {
+    e.preventDefault();
+    await submitAttendanceCode(manualCode);
   };
 
   const handleDownload = async (resource) => {
@@ -210,19 +333,66 @@ export default function StudentDashboardPage() {
           </p>
         </div>
 
-        <button
-          id="attendance"
-          type="button"
-          onClick={handleScanQr}
-          className="inline-flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-white px-5 py-3 text-sm font-bold text-blue-700 shadow-md transition hover:bg-blue-50 active:scale-[0.99] sm:w-auto"
-        >
-          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z" />
-            <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z" />
-          </svg>
-          {t("scanQr")}
-        </button>
+        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:min-w-[260px]">
+          <button
+            id="attendance"
+            type="button"
+            onClick={handleScanQr}
+            className="inline-flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-white px-5 py-3 text-sm font-bold text-blue-700 shadow-md transition hover:bg-blue-50 active:scale-[0.99]"
+          >
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z" />
+            </svg>
+            {t("scanQr")}
+          </button>
+
+          <form onSubmit={handleManualCodeSubmit} className="flex items-center gap-2">
+            <input
+              ref={codeInputRef}
+              type="text"
+              value={manualCode}
+              onChange={(e) => setManualCode(e.target.value.toUpperCase())}
+              placeholder="Code (e.g. 75C4B9)"
+              aria-label="Session attendance code"
+              className="w-full rounded-xl border border-white/25 bg-white/15 px-3 py-2 text-sm font-mono font-semibold uppercase tracking-wider text-white placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-blue-100/80 focus:border-white focus:bg-white/20 focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={submittingCode || !manualCode.trim()}
+              className="shrink-0 cursor-pointer rounded-xl bg-blue-950/60 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/25 transition hover:bg-blue-950/80 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {submittingCode ? "..." : "Submit"}
+            </button>
+          </form>
+        </div>
       </div>
+
+      {scannerOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-base font-bold text-slate-900">
+                Scan Session QR Code
+              </h2>
+              <button
+                type="button"
+                onClick={() => setScannerOpen(false)}
+                className="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+              >
+                Close
+              </button>
+            </div>
+            <div
+              id="student-qr-reader"
+              className="overflow-hidden rounded-xl border border-slate-200 bg-slate-950"
+            />
+            <p className="mt-3 text-center text-xs text-slate-500">
+              Point your camera at the teacher&apos;s QR code to mark yourself present.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Presence Metric Progress Bar & Absence Alerts */}
       <section className="space-y-4">
