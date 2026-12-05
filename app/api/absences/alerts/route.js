@@ -5,12 +5,14 @@ import { autoCloseAllExpiredOpenSessions } from "@/lib/attendance";
 
 export async function GET(request) {
   try {
-    const { actor, response } = await requireRole(request, ["STUDENT"]);
+    const { actor, response } = await requireRole(request, ["N1", "STUDENT"]);
     if (response) return response;
 
     const { searchParams } = new URL(request.url);
     const requestedStudentId = searchParams.get("studentId");
+    const isStudent = actor.role === "STUDENT";
     if (
+      isStudent &&
       requestedStudentId !== null &&
       requestedStudentId !== "" &&
       Number(requestedStudentId) !== actor.id
@@ -26,8 +28,14 @@ export async function GET(request) {
     const absenceLimit = setting?.absenceLimit ?? 6;
     const warningThreshold = Math.max(1, absenceLimit - 1);
 
+    const studentWhere = isStudent
+      ? { id: actor.id, role: "STUDENT" }
+      : requestedStudentId
+        ? { id: Number(requestedStudentId), role: "STUDENT" }
+        : { role: "STUDENT" };
+
     const students = await prisma.user.findMany({
-      where: { id: actor.id, role: "STUDENT" },
+      where: studentWhere,
       include: {
         group: true,
         attendanceRecords: {
