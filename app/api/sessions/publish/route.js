@@ -2,11 +2,21 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
+import { notifySessionsPublished } from "@/lib/notifications";
 
 export async function PATCH(request) {
   try {
     const { actor, response } = await requireRole(request, ["N1"]);
     if (response) return response;
+
+    const draftSessions = await prisma.session.findMany({
+      where: { status: "DRAFT" },
+      include: {
+        teacher: { select: { id: true, name: true, email: true } },
+        module: { select: { id: true, name: true, year: true, specialty: true } },
+        group: { select: { id: true, name: true } },
+      },
+    });
 
     const result = await prisma.session.updateMany({
       where: { status: "DRAFT" },
@@ -19,6 +29,10 @@ export async function PATCH(request) {
       objectType: "Session",
       after: { publishedCount: result.count },
     });
+
+    if (draftSessions.length > 0) {
+      await notifySessionsPublished(draftSessions);
+    }
 
     return NextResponse.json(
       {
