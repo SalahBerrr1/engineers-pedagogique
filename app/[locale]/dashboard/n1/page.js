@@ -1004,7 +1004,7 @@ export default function N1DashboardPage() {
             </div>
 
             <form onSubmit={handleSaveCustomSlots} className="space-y-4">
-              <div className="max-h-72 space-y-2.5 overflow-y-auto pr-1">
+              <div className="max-h-72 space-y-2.5 overflow-y-auto pe-1">
                 {draftSlots.map((slot, idx) => (
                   <div
                     key={idx}
@@ -1046,7 +1046,7 @@ export default function N1DashboardPage() {
                       onClick={() =>
                         setDraftSlots((prev) => prev.filter((_, i) => i !== idx))
                       }
-                      className="ml-auto cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40"
+                      className="ms-auto cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40"
                     >
                       Remove
                     </button>
@@ -2314,7 +2314,7 @@ export default function N1DashboardPage() {
                 </div>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-slate-200">
-                  <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+                  <table className="min-w-full divide-y divide-slate-200 text-start text-sm">
                     <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                       <tr>
                         <th className="px-4 py-3">{t("wishes.teacherName")}</th>
@@ -2506,13 +2506,13 @@ export default function N1DashboardPage() {
                 }}
               >
                 {/* Header Row */}
-                <div className="border-b border-r border-slate-200 bg-slate-50 px-3 py-3 text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Time
+                <div className="border-b border-e border-slate-200 bg-slate-50 px-3 py-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  {t("form.time")}
                 </div>
                 {availableDays.map((dayName) => (
                   <div
                     key={dayName}
-                    className="border-b border-r border-slate-200 bg-slate-50 px-3 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-700 last:border-r-0"
+                    className="border-b border-e border-slate-200 bg-slate-50 px-3 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-700 last:border-e-0"
                   >
                     {dayName}
                   </div>
@@ -2521,7 +2521,10 @@ export default function N1DashboardPage() {
                 {/* Time Slot Rows */}
                 {calendarTimeSlots.map((slot) => (
                   <div key={slot} className="contents">
-                    <div className="flex items-center justify-center border-b border-r border-slate-200 bg-slate-50/60 px-2 py-4 text-center font-mono text-xs font-semibold text-slate-600">
+                    <div
+                      dir="ltr"
+                      className="flex items-center justify-center border-b border-e border-slate-200 bg-slate-50/60 px-2 py-4 text-center font-mono text-xs font-semibold text-slate-600"
+                    >
                       {slot}
                     </div>
                     {availableDays.map((dayName) => {
@@ -2531,7 +2534,7 @@ export default function N1DashboardPage() {
                       return (
                         <div
                           key={`${dayName}-${slot}`}
-                          className="min-h-[96px] space-y-2 border-b border-r border-slate-200 bg-white p-2 last:border-r-0"
+                          className="min-h-[96px] space-y-2 border-b border-e border-slate-200 bg-white p-2 last:border-e-0"
                         >
                           {cellSessions.map((session) => {
                             const isCancelled = session.status === "CANCELLED";
@@ -2555,7 +2558,7 @@ export default function N1DashboardPage() {
                                 key={session.id}
                                 type="button"
                                 onClick={() => openEditModal(session)}
-                                className={`w-full cursor-pointer rounded-xl border p-2.5 text-left shadow-2xs transition ${cardColors}`}
+                                className={`w-full cursor-pointer rounded-xl border p-2.5 text-start shadow-2xs transition ${cardColors}`}
                               >
                                 <div className="flex items-start justify-between gap-1.5">
                                   <span className="line-clamp-1 text-xs font-bold">
@@ -2589,7 +2592,7 @@ export default function N1DashboardPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <table className="min-w-full divide-y divide-slate-200 text-start text-sm">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-6 py-3.5">Module</th>
@@ -2598,7 +2601,7 @@ export default function N1DashboardPage() {
                   <th className="px-6 py-3.5">Day</th>
                   <th className="px-6 py-3.5">Time</th>
                   <th className="px-6 py-3.5">Status</th>
-                  <th className="px-6 py-3.5 text-right">Actions</th>
+                  <th className="px-6 py-3.5 text-end">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -2646,7 +2649,7 @@ export default function N1DashboardPage() {
                           {statusLabel}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-right">
+                      <td className="whitespace-nowrap px-6 py-4 text-end">
                         <div className="inline-flex items-center justify-end gap-2">
                           {statusLabel === "CANCELLED" && (
                             <button

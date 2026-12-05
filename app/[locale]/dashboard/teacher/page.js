@@ -126,7 +126,7 @@ export default function TeacherDashboardPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <table className="min-w-full divide-y divide-slate-200 text-start text-sm">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-6 py-3.5">{t("module")}</th>
@@ -134,7 +134,7 @@ export default function TeacherDashboardPage() {
                   <th className="px-6 py-3.5">{t("day")}</th>
                   <th className="px-6 py-3.5">{t("time")}</th>
                   <th className="px-6 py-3.5">{t("status")}</th>
-                  <th className="px-6 py-3.5 text-right">{t("actions")}</th>
+                  <th className="px-6 py-3.5 text-end">{t("actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -170,7 +170,7 @@ export default function TeacherDashboardPage() {
                           {session.status}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-right">
+                      <td className="whitespace-nowrap px-6 py-4 text-end">
                         <div className="inline-flex items-center gap-2">
                           {isCancelled || isUnassigned || isTeacherAbsent ? (
                             <span

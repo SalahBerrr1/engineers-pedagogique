@@ -171,14 +171,14 @@ export default function N1AttendancePage() {
           </div>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-slate-200">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <table className="min-w-full divide-y divide-slate-200 text-start text-sm">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Student</th>
                   <th className="px-4 py-3">Module &amp; Absence Date</th>
                   <th className="px-4 py-3">Student Comment</th>
                   <th className="px-4 py-3">Document</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3 text-end">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -234,7 +234,7 @@ export default function N1AttendancePage() {
                           </span>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-end">
                         <div className="inline-flex items-center gap-2">
                           <button
                             type="button"
@@ -288,14 +288,14 @@ export default function N1AttendancePage() {
           </div>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-800">
+            <table className="min-w-full divide-y divide-slate-200 text-start text-sm dark:divide-slate-800">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3">{tExport("sessionCol")}</th>
                   <th className="px-4 py-3">{tExport("groupCol")}</th>
                   <th className="px-4 py-3">{tExport("teacherCol")}</th>
                   <th className="px-4 py-3">{tExport("scheduleCol")}</th>
-                  <th className="px-4 py-3 text-right">{tExport("exportsCol")}</th>
+                  <th className="px-4 py-3 text-end">{tExport("exportsCol")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white dark:divide-slate-800 dark:bg-slate-900">
@@ -323,7 +323,7 @@ export default function N1AttendancePage() {
                       <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500 dark:text-slate-400">
                         {session.day || "—"} · {session.time || "—"}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-end">
                         <AttendanceExportButtons
                           sessionId={session.id}
                           hasImport={Boolean(session.latestImport)}
@@ -367,7 +367,7 @@ export default function N1AttendancePage() {
           </div>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-slate-200">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <table className="min-w-full divide-y divide-slate-200 text-start text-sm">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Student</th>

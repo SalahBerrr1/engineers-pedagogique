@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { SimpleMarkdown } from "@/components/SimpleMarkdown";
 
@@ -27,6 +27,7 @@ export function AssistantChat({
   setMessages,
 }) {
   const t = useTranslations("StudentAssistant");
+  const locale = useLocale();
   const roleKey = normalizeRoleKey(role);
 
   const welcomeText = t(`roles.${roleKey}.welcome`);
@@ -121,7 +122,7 @@ export function AssistantChat({
           "x-user-role": localStorage.getItem("pui_role") || roleKey,
           "x-user-email": localStorage.getItem("pui_email") || "",
         },
-        body: JSON.stringify({ messages: apiMessages }),
+        body: JSON.stringify({ messages: apiMessages, locale }),
       });
 
       const data = await res.json();
@@ -404,7 +405,10 @@ export function AssistantWidget({ role }) {
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setMessages(parsed);
+            const refreshed = parsed.map((m) =>
+              m.id === "welcome" ? { ...m, content: welcomeText } : m
+            );
+            setMessages(refreshed);
             return;
           }
         }
@@ -433,7 +437,7 @@ export function AssistantWidget({ role }) {
     <div className="no-print">
       {/* Floating Chat Panel (z-40: above page content, below z-50 modals) */}
       {isOpen && (
-        <div className="fixed inset-3 z-40 sm:inset-auto sm:bottom-20 sm:right-5 sm:h-[560px] sm:w-[380px]">
+        <div className="fixed inset-3 z-40 sm:inset-auto sm:bottom-20 sm:end-5 sm:h-[560px] sm:w-[380px]">
           <AssistantChat
             role={roleKey}
             variant="widget"
@@ -450,7 +454,7 @@ export function AssistantWidget({ role }) {
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label={isOpen ? t("closeWidget") : t("openWidget")}
         title={isOpen ? t("closeWidget") : t("openWidget")}
-        className="fixed bottom-5 right-5 z-40 flex h-13 w-13 cursor-pointer items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg ring-4 ring-indigo-500/20 transition hover:scale-105 hover:bg-indigo-700 focus:outline-none focus:ring-indigo-500/40"
+        className="fixed bottom-5 end-5 z-40 flex h-13 w-13 cursor-pointer items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg ring-4 ring-indigo-500/20 transition hover:scale-105 hover:bg-indigo-700 focus:outline-none focus:ring-indigo-500/40"
       >
         {isOpen ? (
           <svg

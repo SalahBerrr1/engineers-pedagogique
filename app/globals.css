@@ -24,6 +24,10 @@ body {
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
 
+html[lang="ar"] body {
+  font-family: var(--font-arabic), var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
 /* Global dark-mode surface harmonization for dashboard cards, tables, and inputs */
 .dark .bg-white {
   background-color: #0f172a;

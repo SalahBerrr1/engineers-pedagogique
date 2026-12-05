@@ -104,7 +104,10 @@ function SidebarContent({
               {roleMeta.label}
             </span>
           </div>
-          <p className="mt-1.5 truncate text-xs font-medium text-slate-700 dark:text-slate-200">
+          <p
+            dir="ltr"
+            className="mt-1.5 truncate text-start text-xs font-medium text-slate-700 dark:text-slate-200"
+          >
             {email || roleMeta.subtitle}
           </p>
         </div>
@@ -142,7 +145,7 @@ function SidebarContent({
           onClick={onLogout}
           className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
         >
-          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
+          <svg className="h-5 w-5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
           </svg>
           <span>{tNav("logout")}</span>

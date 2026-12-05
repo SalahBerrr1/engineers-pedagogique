@@ -346,7 +346,7 @@ export default function StudentDashboardPage() {
                     onClick={() =>
                       setExpandedAbsenceId(isOpen ? null : item.id)
                     }
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left hover:bg-slate-50"
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-start hover:bg-slate-50"
                   >
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="font-semibold text-slate-900">
@@ -463,7 +463,7 @@ export default function StudentDashboardPage() {
                                     [item.id]: e.target.files?.[0] || null,
                                   }))
                                 }
-                                className="block w-full text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-blue-700 hover:file:bg-blue-100"
+                                className="block w-full text-xs text-slate-600 file:me-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-blue-700 hover:file:bg-blue-100"
                               />
                             </div>
                             <div>
@@ -526,7 +526,7 @@ export default function StudentDashboardPage() {
           </p>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+          <table className="min-w-full divide-y divide-slate-200 text-start text-sm">
             <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-6 py-3.5">Module</th>

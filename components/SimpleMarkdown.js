@@ -31,6 +31,7 @@ function renderInline(text, keyPrefix) {
       parts.push(
         <code
           key={`${keyPrefix}-c-${idx}`}
+          dir="ltr"
           className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-[11px] text-slate-800 dark:bg-slate-700/80 dark:text-slate-100"
         >
           {token.slice(1, -1)}
@@ -101,7 +102,7 @@ export function SimpleMarkdown({ content }) {
           key={`tbl-${i}`}
           className="my-2 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700"
         >
-          <table className="min-w-full divide-y divide-slate-200 text-left text-[11px] dark:divide-slate-700">
+          <table className="min-w-full divide-y divide-slate-200 text-start text-[11px] dark:divide-slate-700">
             <thead className="bg-slate-100/80 font-semibold text-slate-700 dark:bg-slate-900/60 dark:text-slate-200">
               <tr>
                 {headers.map((h, hIdx) => (
@@ -139,7 +140,7 @@ export function SimpleMarkdown({ content }) {
         i += 1;
       }
       blocks.push(
-        <ul key={`ul-${i}`} className="my-1.5 list-disc space-y-1 pl-4">
+        <ul key={`ul-${i}`} className="my-1.5 list-disc space-y-1 ps-4">
           {items.map((item, idx) => (
             <li key={idx}>{renderInline(item, `uli-${i}-${idx}`)}</li>
           ))}
@@ -156,7 +157,7 @@ export function SimpleMarkdown({ content }) {
         i += 1;
       }
       blocks.push(
-        <ol key={`ol-${i}`} className="my-1.5 list-decimal space-y-1 pl-4">
+        <ol key={`ol-${i}`} className="my-1.5 list-decimal space-y-1 ps-4">
           {items.map((item, idx) => (
             <li key={idx}>{renderInline(item, `oli-${i}-${idx}`)}</li>
           ))}

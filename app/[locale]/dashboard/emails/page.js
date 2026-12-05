@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import toast from "react-hot-toast";
+import { formatDateTime } from "@/lib/format";
 
 export default function EmailsOutboxPage() {
+  const locale = useLocale();
+  const tNav = useTranslations("Navigation");
+  const tCommon = useTranslations("Common");
   const [emails, setEmails] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedEmail, setSelectedEmail] = useState(null);
@@ -62,7 +67,7 @@ export default function EmailsOutboxPage() {
             Simulated SMTP Outbox
           </span>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
-            Email Outbox
+            {tNav("emailOutbox")}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             Audit all automated absence alerts, justification decisions, and Rectorate exclusion notices.
@@ -87,7 +92,7 @@ export default function EmailsOutboxPage() {
               d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
             />
           </svg>
-          Refresh Inbox
+          {tCommon("refresh")}
         </button>
       </div>
 
@@ -115,22 +120,22 @@ export default function EmailsOutboxPage() {
                     key={mail.id}
                     type="button"
                     onClick={() => setSelectedEmail(mail)}
-                    className={`w-full cursor-pointer px-4 py-3.5 text-left transition ${
+                    className={`w-full cursor-pointer px-4 py-3.5 text-start transition ${
                       isSelected ? "bg-blue-50/80" : "hover:bg-slate-50"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-xs font-semibold text-blue-700">
-                        To: {mail.to}
+                      <span dir="ltr" className="truncate text-xs font-semibold text-blue-700">
+                        {mail.to}
                       </span>
-                      <span className="shrink-0 text-[11px] text-slate-400">
-                        {new Date(mail.sentAt).toLocaleString()}
+                      <span dir="ltr" className="shrink-0 text-[11px] text-slate-400">
+                        {formatDateTime(mail.sentAt, locale)}
                       </span>
                     </div>
-                    <p className="mt-1 truncate text-sm font-semibold text-slate-900">
+                    <p dir="auto" className="mt-1 truncate text-sm font-semibold text-slate-900">
                       {mail.subject}
                     </p>
-                    <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">
+                    <p dir="auto" className="mt-0.5 line-clamp-2 text-xs text-slate-500">
                       {mail.body}
                     </p>
                   </button>
@@ -144,20 +149,19 @@ export default function EmailsOutboxPage() {
             {selectedEmail ? (
               <div className="space-y-4">
                 <div className="border-b border-slate-200 pb-4">
-                  <h2 className="text-lg font-bold text-slate-900">
+                  <h2 dir="auto" className="text-lg font-bold text-slate-900">
                     {selectedEmail.subject}
                   </h2>
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                    <span>
-                      <strong className="text-slate-700">To:</strong>{" "}
+                    <span dir="ltr" className="font-medium text-slate-700">
                       {selectedEmail.to}
                     </span>
-                    <span>
-                      {new Date(selectedEmail.sentAt).toLocaleString()}
+                    <span dir="ltr">
+                      {formatDateTime(selectedEmail.sentAt, locale)}
                     </span>
                   </div>
                 </div>
-                <div className="whitespace-pre-wrap rounded-xl border border-slate-100 bg-slate-50/60 p-4 text-sm leading-relaxed text-slate-700">
+                <div dir="auto" className="whitespace-pre-wrap rounded-xl border border-slate-100 bg-slate-50/60 p-4 text-sm leading-relaxed text-slate-700">
                   {selectedEmail.body}
                 </div>
               </div>

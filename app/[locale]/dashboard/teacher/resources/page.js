@@ -358,7 +358,7 @@ export default function TeacherResourcesPage() {
               type="file"
               required
               onChange={(e) => setResFile(e.target.files?.[0] || null)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-blue-700 hover:file:bg-blue-100"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 file:me-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-blue-700 hover:file:bg-blue-100"
             />
           </div>
 
@@ -391,13 +391,13 @@ export default function TeacherResourcesPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <table className="min-w-full divide-y divide-slate-200 text-start text-sm">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-6 py-3.5">Resource</th>
                   <th className="px-6 py-3.5">Module</th>
                   <th className="px-6 py-3.5">Visibility</th>
-                  <th className="px-6 py-3.5 text-right">Actions</th>
+                  <th className="px-6 py-3.5 text-end">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -436,7 +436,7 @@ export default function TeacherResourcesPage() {
                           {isPublic ? "Public" : "Private (Draft)"}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-right">
+                      <td className="whitespace-nowrap px-6 py-4 text-end">
                         <div className="inline-flex items-center justify-end gap-2.5">
                           <button
                             type="button"

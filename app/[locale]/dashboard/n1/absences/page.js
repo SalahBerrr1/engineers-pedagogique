@@ -188,7 +188,7 @@ export default function N1StudentAbsencesPage() {
                 </span>
               </div>
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table className="min-w-full divide-y divide-slate-200 text-start text-sm">
                   <thead className="bg-slate-50/70 text-xs font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
                       <th className="px-6 py-3.5">
@@ -200,7 +200,7 @@ export default function N1StudentAbsencesPage() {
                       <th className="px-6 py-3.5">
                         {t("studentAbsences.totalAbsences")}
                       </th>
-                      <th className="px-6 py-3.5 text-right">
+                      <th className="px-6 py-3.5 text-end">
                         {t("studentAbsences.actions")}
                       </th>
                     </tr>
@@ -232,7 +232,7 @@ export default function N1StudentAbsencesPage() {
                             {st.absences}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-6 py-4 text-right">
+                        <td className="whitespace-nowrap px-6 py-4 text-end">
                           <div className="inline-flex items-center justify-end gap-2">
                             <button
                               type="button"
@@ -326,16 +326,16 @@ export default function N1StudentAbsencesPage() {
                 </div>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                  <table className="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-800">
+                  <table className="min-w-full divide-y divide-slate-200 text-start text-sm dark:divide-slate-800">
                     <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
                       <tr>
                         <th className="px-4 py-3">{tProgres("moduleCol")}</th>
-                        <th className="px-4 py-3 text-right">{tProgres("ccCol")}</th>
-                        <th className="px-4 py-3 text-right">{tProgres("tpCol")}</th>
-                        <th className="px-4 py-3 text-right">{tProgres("emdCol")}</th>
-                        <th className="px-4 py-3 text-right">{tProgres("averageCol")}</th>
-                        <th className="px-4 py-3 text-right">{tProgres("creditsCol")}</th>
-                        <th className="px-4 py-3 text-right">{tProgres("statusCol")}</th>
+                        <th className="px-4 py-3 text-end">{tProgres("ccCol")}</th>
+                        <th className="px-4 py-3 text-end">{tProgres("tpCol")}</th>
+                        <th className="px-4 py-3 text-end">{tProgres("emdCol")}</th>
+                        <th className="px-4 py-3 text-end">{tProgres("averageCol")}</th>
+                        <th className="px-4 py-3 text-end">{tProgres("creditsCol")}</th>
+                        <th className="px-4 py-3 text-end">{tProgres("statusCol")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 bg-white dark:divide-slate-800 dark:bg-slate-900">
@@ -356,22 +356,22 @@ export default function N1StudentAbsencesPage() {
                                 {note.module_code} · {note.semester}
                               </div>
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-slate-700 dark:text-slate-300">
+                            <td className="px-4 py-3 text-end font-mono text-slate-700 dark:text-slate-300">
                               {note.cc}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-slate-700 dark:text-slate-300">
+                            <td className="px-4 py-3 text-end font-mono text-slate-700 dark:text-slate-300">
                               {note.tp}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-slate-700 dark:text-slate-300">
+                            <td className="px-4 py-3 text-end font-mono text-slate-700 dark:text-slate-300">
                               {note.emd}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono font-bold text-slate-900 dark:text-white">
+                            <td className="px-4 py-3 text-end font-mono font-bold text-slate-900 dark:text-white">
                               {note.moyenne}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-slate-700 dark:text-slate-300">
+                            <td className="px-4 py-3 text-end font-mono text-slate-700 dark:text-slate-300">
                               {note.credits}
                             </td>
-                            <td className="whitespace-nowrap px-4 py-3 text-right">
+                            <td className="whitespace-nowrap px-4 py-3 text-end">
                               <span
                                 className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                                   isValidated

@@ -59,7 +59,7 @@ export function ChartCard({
           {t("noData")}
         </div>
       ) : (
-        <div className="h-64 w-full">{children}</div>
+        <div dir="ltr" className="h-64 w-full">{children}</div>
       )}
     </div>
   );

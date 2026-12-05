@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 
 export function AttendanceExportButtons({
@@ -10,6 +10,7 @@ export function AttendanceExportButtons({
   compact = false,
 }) {
   const t = useTranslations("AttendanceImportExport");
+  const locale = useLocale();
   const [openMenu, setOpenMenu] = useState(null);
   const [downloadingKey, setDownloadingKey] = useState(null);
   const containerRef = useRef(null);
@@ -33,7 +34,7 @@ export function AttendanceExportButtons({
       const role = localStorage.getItem("pui_role") || "";
       const email = localStorage.getItem("pui_email") || "";
       const res = await fetch(
-        `/api/attendance/export?sessionId=${sessionId}&source=${source}&format=${format}`,
+        `/api/attendance/export?sessionId=${sessionId}&source=${source}&format=${format}&locale=${locale}`,
         {
           headers: {
             "x-user-role": role,
@@ -117,11 +118,11 @@ export function AttendanceExportButtons({
         </button>
 
         {openMenu === "imported" && hasImport && (
-          <div className="absolute right-0 z-30 mt-1.5 w-48 rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+          <div className="absolute end-0 z-30 mt-1.5 w-48 rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
             <button
               type="button"
               onClick={() => handleDownload("imported", "pdf")}
-              className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-start text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-950 dark:text-red-300">
                 PDF
@@ -131,7 +132,7 @@ export function AttendanceExportButtons({
             <button
               type="button"
               onClick={() => handleDownload("imported", "xlsx")}
-              className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-start text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                 XLSX
@@ -172,11 +173,11 @@ export function AttendanceExportButtons({
         </button>
 
         {openMenu === "platform" && (
-          <div className="absolute right-0 z-30 mt-1.5 w-48 rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+          <div className="absolute end-0 z-30 mt-1.5 w-48 rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
             <button
               type="button"
               onClick={() => handleDownload("platform", "pdf")}
-              className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-start text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-950 dark:text-red-300">
                 PDF
@@ -186,7 +187,7 @@ export function AttendanceExportButtons({
             <button
               type="button"
               onClick={() => handleDownload("platform", "xlsx")}
-              className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-start text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                 XLSX

@@ -185,16 +185,16 @@ export default function RectorateGlobalDashboardPage() {
           <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
             <thead className="bg-slate-50 dark:bg-slate-800/60">
               <tr>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th className="px-6 py-3.5 text-start text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {t("faculties.faculty")}
                 </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th className="px-6 py-3.5 text-start text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {t("faculties.departments")}
                 </th>
-                <th className="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th className="px-6 py-3.5 text-end text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {t("faculties.students")}
                 </th>
-                <th className="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th className="px-6 py-3.5 text-end text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {t("faculties.teachers")}
                 </th>
               </tr>
@@ -252,10 +252,10 @@ export default function RectorateGlobalDashboardPage() {
                         </span>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-semibold text-slate-900 dark:text-white">
+                    <td className="whitespace-nowrap px-6 py-4 text-end text-sm font-semibold text-slate-900 dark:text-white">
                       {faculty.studentsCount}
                     </td>
-                    <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-semibold text-slate-900 dark:text-white">
+                    <td className="whitespace-nowrap px-6 py-4 text-end text-sm font-semibold text-slate-900 dark:text-white">
                       {faculty.teachersCount}
                     </td>
                   </tr>

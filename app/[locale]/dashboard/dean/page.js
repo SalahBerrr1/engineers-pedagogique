@@ -354,7 +354,7 @@ export default function DeanDashboardPage() {
             {t("subtitle")}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-right">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-end">
           <p className="text-xs font-medium text-slate-500">
             {t("activeSemester")}
           </p>
@@ -440,13 +440,13 @@ export default function DeanDashboardPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+              <table className="min-w-full divide-y divide-slate-200 text-start text-sm">
                 <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-6 py-3">{t("teacherName")}</th>
                     <th className="px-6 py-3">{t("absences")}</th>
                     <th className="px-6 py-3">{t("totalSessions")}</th>
-                    <th className="px-6 py-3 text-right">
+                    <th className="px-6 py-3 text-end">
                       {t("absenceRate")}
                     </th>
                   </tr>
@@ -468,7 +468,7 @@ export default function DeanDashboardPage() {
                       <td className="whitespace-nowrap px-6 py-3.5 text-slate-700">
                         {teacher.totalSessions}
                       </td>
-                      <td className="whitespace-nowrap px-6 py-3.5 text-right">
+                      <td className="whitespace-nowrap px-6 py-3.5 text-end">
                         <span
                           className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                             teacher.absenceRatePct >= 15
@@ -517,13 +517,13 @@ export default function DeanDashboardPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <table className="min-w-full divide-y divide-slate-200 text-start text-sm">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-6 py-3.5">{t("studentName")}</th>
                   <th className="px-6 py-3.5">{t("specialty")}</th>
                   <th className="px-6 py-3.5">{t("reason")}</th>
-                  <th className="px-6 py-3.5 text-right">{t("actions")}</th>
+                  <th className="px-6 py-3.5 text-end">{t("actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -545,7 +545,7 @@ export default function DeanDashboardPage() {
                     <td className="max-w-sm px-6 py-4 text-slate-700">
                       {item.reason}
                     </td>
-                    <td className="whitespace-nowrap px-6 py-4 text-right">
+                    <td className="whitespace-nowrap px-6 py-4 text-end">
                       <div className="inline-flex items-center gap-2">
                         <button
                           type="button"
@@ -608,12 +608,12 @@ export default function DeanDashboardPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <table className="min-w-full divide-y divide-slate-200 text-start text-sm">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-6 py-3.5">Department Name</th>
                   <th className="px-6 py-3.5">Code</th>
-                  <th className="px-6 py-3.5 text-right">Attributed Rooms</th>
+                  <th className="px-6 py-3.5 text-end">Attributed Rooms</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -627,7 +627,7 @@ export default function DeanDashboardPage() {
                         {dept.code}
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-6 py-4 text-right font-semibold text-slate-700">
+                    <td className="whitespace-nowrap px-6 py-4 text-end font-semibold text-slate-700">
                       {dept.attributedRoomsCount ?? 0}
                     </td>
                   </tr>
@@ -669,7 +669,7 @@ export default function DeanDashboardPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <table className="min-w-full divide-y divide-slate-200 text-start text-sm">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-6 py-3.5">Code</th>
@@ -677,7 +677,7 @@ export default function DeanDashboardPage() {
                   <th className="px-6 py-3.5">Type</th>
                   <th className="px-6 py-3.5">Status</th>
                   <th className="px-6 py-3.5">Department Attribution</th>
-                  <th className="px-6 py-3.5 text-right">Action</th>
+                  <th className="px-6 py-3.5 text-end">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -741,7 +741,7 @@ export default function DeanDashboardPage() {
                           ))}
                         </select>
                       </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-right">
+                      <td className="whitespace-nowrap px-6 py-4 text-end">
                         <button
                           type="button"
                           disabled={savingRoomId === room.id || !selectedDept}

@@ -20,6 +20,7 @@ COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/docs ./docs
+COPY --from=builder /app/fonts ./fonts
 
 EXPOSE 3000
 CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed && npm start"]

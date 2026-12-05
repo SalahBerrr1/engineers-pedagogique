@@ -1,7 +1,7 @@
 import createMiddleware from "next-intl/middleware";
 
 const handleI18nRouting = createMiddleware({
-  locales: ["en", "fr"],
+  locales: ["en", "fr", "ar"],
   defaultLocale: "en",
   localePrefix: "always",
 });

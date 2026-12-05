@@ -274,7 +274,7 @@ export function TeacherCsvImportCard({
           </div>
 
           <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-xs dark:divide-slate-800">
+            <table className="min-w-full divide-y divide-slate-200 text-start text-xs dark:divide-slate-800">
               <thead className="bg-slate-50 font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-2.5">{t("rowCol")}</th>

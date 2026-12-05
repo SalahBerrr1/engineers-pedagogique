@@ -236,7 +236,7 @@ export function ProgresSyncCard({ onSynced }) {
 
           {Array.isArray(result.students) && result.students.length > 0 && (
             <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-              <table className="min-w-full divide-y divide-slate-200 text-left text-xs dark:divide-slate-800">
+              <table className="min-w-full divide-y divide-slate-200 text-start text-xs dark:divide-slate-800">
                 <thead className="bg-slate-50 font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
                   <tr>
                     <th className="px-4 py-2.5">{t("studentCol")}</th>
@@ -245,7 +245,7 @@ export function ProgresSyncCard({ onSynced }) {
                     <th className="px-4 py-2.5">{t("specialtyCol")}</th>
                     <th className="px-4 py-2.5">{t("actionCol")}</th>
                     <th className="px-4 py-2.5">{t("reasonCol")}</th>
-                    <th className="px-4 py-2.5 text-right">{t("actionsCol")}</th>
+                    <th className="px-4 py-2.5 text-end">{t("actionsCol")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 bg-white dark:divide-slate-800 dark:bg-slate-900">
@@ -279,7 +279,7 @@ export function ProgresSyncCard({ onSynced }) {
                       <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
                         {st.reason}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                      <td className="whitespace-nowrap px-4 py-3 text-end">
                         {st.action !== "rejected" && (
                           <button
                             type="button"
@@ -357,20 +357,20 @@ export function ProgresSyncCard({ onSynced }) {
                 </div>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                  <table className="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-800">
+                  <table className="min-w-full divide-y divide-slate-200 text-start text-sm dark:divide-slate-800">
                     <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
                       <tr>
                         <th className="px-4 py-3">{t("moduleCol")}</th>
-                        <th className="px-4 py-3 text-right">{t("ccCol")}</th>
-                        <th className="px-4 py-3 text-right">{t("tpCol")}</th>
-                        <th className="px-4 py-3 text-right">{t("emdCol")}</th>
-                        <th className="px-4 py-3 text-right">
+                        <th className="px-4 py-3 text-end">{t("ccCol")}</th>
+                        <th className="px-4 py-3 text-end">{t("tpCol")}</th>
+                        <th className="px-4 py-3 text-end">{t("emdCol")}</th>
+                        <th className="px-4 py-3 text-end">
                           {t("averageCol")}
                         </th>
-                        <th className="px-4 py-3 text-right">
+                        <th className="px-4 py-3 text-end">
                           {t("creditsCol")}
                         </th>
-                        <th className="px-4 py-3 text-right">
+                        <th className="px-4 py-3 text-end">
                           {t("statusCol")}
                         </th>
                       </tr>
@@ -393,22 +393,22 @@ export function ProgresSyncCard({ onSynced }) {
                                 {note.module_code} · {note.semester}
                               </div>
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-slate-700 dark:text-slate-300">
+                            <td className="px-4 py-3 text-end font-mono text-slate-700 dark:text-slate-300">
                               {note.cc}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-slate-700 dark:text-slate-300">
+                            <td className="px-4 py-3 text-end font-mono text-slate-700 dark:text-slate-300">
                               {note.tp}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-slate-700 dark:text-slate-300">
+                            <td className="px-4 py-3 text-end font-mono text-slate-700 dark:text-slate-300">
                               {note.emd}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono font-bold text-slate-900 dark:text-white">
+                            <td className="px-4 py-3 text-end font-mono font-bold text-slate-900 dark:text-white">
                               {note.moyenne}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-slate-700 dark:text-slate-300">
+                            <td className="px-4 py-3 text-end font-mono text-slate-700 dark:text-slate-300">
                               {note.credits}
                             </td>
-                            <td className="whitespace-nowrap px-4 py-3 text-right">
+                            <td className="whitespace-nowrap px-4 py-3 text-end">
                               <span
                                 className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                                   isValidated
