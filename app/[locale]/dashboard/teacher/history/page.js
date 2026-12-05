@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { AttendanceExportButtons } from "@/components/AttendanceExportButtons";
 
 export default function TeacherAttendanceHistoryPage() {
   const [sessions, setSessions] = useState([]);
@@ -169,6 +170,7 @@ export default function TeacherAttendanceHistoryPage() {
                   <th className="px-6 py-3.5">Room</th>
                   <th className="px-6 py-3.5">Present Count</th>
                   <th className="px-6 py-3.5">Absent Count</th>
+                  <th className="no-print px-6 py-3.5 text-end">Export PDF</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -205,6 +207,9 @@ export default function TeacherAttendanceHistoryPage() {
                       <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
                         {item.absentCount} Absent
                       </span>
+                    </td>
+                    <td className="no-print whitespace-nowrap px-6 py-4 text-end">
+                      <AttendanceExportButtons sessionId={item.id} compact />
                     </td>
                   </tr>
                 ))}

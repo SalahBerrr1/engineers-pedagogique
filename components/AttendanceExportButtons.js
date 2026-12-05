@@ -24,19 +24,14 @@ export function AttendanceExportButtons({
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
-  const handleDownload = async (source, format) => {
-    const key = `${source}-${format}`;
+  const handleDownload = async (source, format, statusFilter = "ALL") => {
+    const key = `${source}-${format}-${statusFilter}`;
     setDownloadingKey(key);
     setOpenMenu(null);
 
     try {
-      const role = localStorage.getItem("pui_role") || "";
-      const email = localStorage.getItem("pui_email") || "";
       const res = await fetch(
-        `/api/attendance/export?sessionId=${sessionId}&source=${source}&format=${format}&locale=${locale}`,
-        {
-          headers: {
-          } }
+        `/api/attendance/export?sessionId=${sessionId}&source=${source}&format=${format}&statusFilter=${statusFilter}&locale=${locale}`
       );
 
       if (!res.ok) {
@@ -114,20 +109,40 @@ export function AttendanceExportButtons({
         </button>
 
         {openMenu === "imported" && hasImport && (
-          <div className="absolute end-0 z-30 mt-1.5 w-48 rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+          <div className="absolute end-0 z-30 mt-1.5 w-56 rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
             <button
               type="button"
-              onClick={() => handleDownload("imported", "pdf")}
+              onClick={() => handleDownload("imported", "pdf", "ALL")}
               className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-start text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-950 dark:text-red-300">
                 PDF
               </span>
-              <span>{t("exportPdf")}</span>
+              <span>{t("exportAllPdf")}</span>
             </button>
             <button
               type="button"
-              onClick={() => handleDownload("imported", "xlsx")}
+              onClick={() => handleDownload("imported", "pdf", "PRESENT")}
+              className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-start text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                PDF
+              </span>
+              <span>{t("exportPresentPdf")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDownload("imported", "pdf", "ABSENT")}
+              className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-start text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                PDF
+              </span>
+              <span>{t("exportAbsentPdf")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDownload("imported", "xlsx", "ALL")}
               className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-start text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
@@ -169,20 +184,40 @@ export function AttendanceExportButtons({
         </button>
 
         {openMenu === "platform" && (
-          <div className="absolute end-0 z-30 mt-1.5 w-48 rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+          <div className="absolute end-0 z-30 mt-1.5 w-56 rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
             <button
               type="button"
-              onClick={() => handleDownload("platform", "pdf")}
+              onClick={() => handleDownload("platform", "pdf", "ALL")}
               className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-start text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-950 dark:text-red-300">
                 PDF
               </span>
-              <span>{t("exportPdf")}</span>
+              <span>{t("exportAllPdf")}</span>
             </button>
             <button
               type="button"
-              onClick={() => handleDownload("platform", "xlsx")}
+              onClick={() => handleDownload("platform", "pdf", "PRESENT")}
+              className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-start text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                PDF
+              </span>
+              <span>{t("exportPresentPdf")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDownload("platform", "pdf", "ABSENT")}
+              className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-start text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                PDF
+              </span>
+              <span>{t("exportAbsentPdf")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDownload("platform", "xlsx", "ALL")}
               className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-start text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">

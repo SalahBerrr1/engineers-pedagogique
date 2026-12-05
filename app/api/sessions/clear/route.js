@@ -8,11 +8,13 @@ export async function DELETE(request) {
     const { actor, response } = await requireRole(request, ["N1"]);
     if (response) return response;
 
-    const [, , , , deletedSessions] = await prisma.$transaction([
+    const [, , , , , , deletedSessions] = await prisma.$transaction([
       prisma.justification.deleteMany({}),
       prisma.attendanceRecord.deleteMany({}),
       prisma.attendanceSession.deleteMany({}),
       prisma.attendance.deleteMany({}),
+      prisma.attendanceImportRow.deleteMany({}),
+      prisma.attendanceImport.deleteMany({}),
       prisma.session.deleteMany({}),
     ]);
 

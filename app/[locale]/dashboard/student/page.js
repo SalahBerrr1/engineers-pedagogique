@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import toast from "react-hot-toast";
+import { generateWorkingTimeSlots } from "@/lib/timetable";
 
 function extractQrToken(rawValue) {
   const trimmed = String(rawValue || "").trim();
@@ -14,26 +15,17 @@ function extractQrToken(rawValue) {
   return trimmed.toUpperCase();
 }
 
-const STUDENT_TIMETABLE = [
-  {
-    id: 1,
-    module: "Distributed Systems",
-    type: "CM",
-    teacher: "Prof. Nadia Benali",
-    room: "Amphi A",
-    day: "Monday",
-    time: "08:00 - 09:30",
-    status: "PUBLISHED" },
-  {
-    id: 2,
-    module: "Algorithms & Data Structures",
-    type: "TD",
-    teacher: "Dr. Amine Alami",
-    room: "Salle 1",
-    day: "Tuesday",
-    time: "10:00 - 11:30",
-    status: "PUBLISHED" },
-];
+const DEFAULT_TIMETABLE_CONFIG = {
+  department: "Computer Science",
+  academicYear: "2025-2026",
+  semester: "S1",
+  workingDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+  startTime: "08:00",
+  endTime: "17:00",
+  sessionDuration: 90,
+  breakDuration: 10,
+  lunchDuration: 60,
+};
 
 const STATUS_STYLES = {
   PUBLISHED: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -51,9 +43,44 @@ const JUSTIFICATION_LABELS = {
   REJECTED: "Rejected" };
 
 export default function StudentDashboardPage() {
+  const locale = useLocale();
   const t = useTranslations("StudentDashboard");
+  const [downloadingTimetablePdf, setDownloadingTimetablePdf] = useState(false);
   const [resources, setResources] = useState([]);
   const [loadingResources, setLoadingResources] = useState(true);
+  const [sessions, setSessions] = useState([]);
+  const [loadingSessions, setLoadingSessions] = useState(true);
+  const [timetableConfig, setTimetableConfig] = useState(DEFAULT_TIMETABLE_CONFIG);
+  const [studentGroupName, setStudentGroupName] = useState("");
+
+  const availableDays = useMemo(
+    () =>
+      Array.isArray(timetableConfig.workingDays) &&
+      timetableConfig.workingDays.length > 0
+        ? timetableConfig.workingDays
+        : DEFAULT_TIMETABLE_CONFIG.workingDays,
+    [timetableConfig.workingDays]
+  );
+
+  const calendarTimeSlots = useMemo(
+    () =>
+      generateWorkingTimeSlots(
+        timetableConfig.startTime,
+        timetableConfig.endTime,
+        {
+          sessionDuration: timetableConfig.sessionDuration,
+          breakDuration: timetableConfig.breakDuration,
+          lunchDuration: timetableConfig.lunchDuration,
+        }
+      ).map((s) => s.time),
+    [
+      timetableConfig.startTime,
+      timetableConfig.endTime,
+      timetableConfig.sessionDuration,
+      timetableConfig.breakDuration,
+      timetableConfig.lunchDuration,
+    ]
+  );
   const [absenceData, setAbsenceData] = useState({
     totalSessions: 0,
     presentCount: 0,
@@ -118,10 +145,75 @@ export default function StudentDashboardPage() {
         if (active) setLoadingAbsences(false);
       });
 
+    Promise.all([
+      fetch("/api/sessions?mode=NORMAL", { cache: "no-store" }).then((r) =>
+        r.ok ? r.json() : []
+      ),
+      fetch("/api/config", { cache: "no-store" }).then((r) =>
+        r.ok ? r.json() : null
+      ),
+      fetch("/api/auth/me", { cache: "no-store" }).then((r) =>
+        r.ok ? r.json() : null
+      ),
+    ])
+      .then(([sessionData, cfgData, meData]) => {
+        if (!active) return;
+        if (Array.isArray(sessionData)) setSessions(sessionData);
+        if (cfgData) {
+          setTimetableConfig({
+            ...DEFAULT_TIMETABLE_CONFIG,
+            ...cfgData,
+            workingDays:
+              Array.isArray(cfgData.workingDays) && cfgData.workingDays.length > 0
+                ? cfgData.workingDays
+                : DEFAULT_TIMETABLE_CONFIG.workingDays,
+          });
+        }
+        if (meData?.user?.group?.name) {
+          setStudentGroupName(meData.user.group.name);
+        }
+      })
+      .catch(() => {
+        if (active) toast.error("Unable to load group timetable.");
+      })
+      .finally(() => {
+        if (active) setLoadingSessions(false);
+      });
+
     return () => {
       active = false;
     };
   }, []);
+
+  const handleDownloadTimetablePdf = async () => {
+    setDownloadingTimetablePdf(true);
+    try {
+      const res = await fetch(
+        `/api/timetable/export?locale=${encodeURIComponent(locale)}&mode=NORMAL`
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to export timetable PDF.");
+      }
+      const blob = await res.blob();
+      const disposition = res.headers.get("Content-Disposition") || "";
+      const match = /filename="([^"]+)"/i.exec(disposition);
+      const filename = match?.[1] || "my-timetable.pdf";
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      toast.success("Timetable PDF downloaded.");
+    } catch (err) {
+      toast.error(err.message || "Failed to export timetable PDF.");
+    } finally {
+      setDownloadingTimetablePdf(false);
+    }
+  };
 
   const submitAttendanceCode = async (rawValue) => {
     const token = extractQrToken(rawValue);
@@ -663,64 +755,155 @@ export default function StudentDashboardPage() {
         )}
       </section>
 
-      {/* Read-only Timetable View */}
+      {/* Read-only Timetable View (N1 Calendar Grid / Squares) */}
       <section
         id="timetable"
         className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
       >
-        <div className="border-b border-slate-200 px-6 py-4">
-          <h2 className="text-lg font-semibold text-slate-900">
-            {t("timetableTitle")}
-          </h2>
-          <p className="text-sm text-slate-500">
-            {t("timetableSubtitle")}
-          </p>
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">
+              {t("timetableTitle")}
+              {studentGroupName ? ` · ${studentGroupName}` : ""}
+            </h2>
+            <p className="text-sm text-slate-500">
+              {t("timetableSubtitle")}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleDownloadTimetablePdf}
+            disabled={loadingSessions || downloadingTimetablePdf}
+            className="no-print inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            <span>
+              {downloadingTimetablePdf ? t("exportingPdf") : t("downloadPdf")}
+            </span>
+          </button>
         </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-start text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              <tr>
-                <th className="px-6 py-3.5">Module</th>
-                <th className="px-6 py-3.5">Teacher</th>
-                <th className="px-6 py-3.5">Room</th>
-                <th className="px-6 py-3.5">Day</th>
-                <th className="px-6 py-3.5">Time</th>
-                <th className="px-6 py-3.5">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
-              {STUDENT_TIMETABLE.map((item) => (
-                <tr key={item.id} className="transition hover:bg-slate-50/70">
-                  <td className="px-6 py-4">
-                    <div className="font-semibold text-slate-900">{item.module}</div>
-                    <div className="mt-0.5 text-xs text-slate-500">{item.type}</div>
-                  </td>
-                  <td className="whitespace-nowrap px-6 py-4 text-slate-700">
-                    {item.teacher}
-                  </td>
-                  <td className="whitespace-nowrap px-6 py-4 font-medium text-slate-700">
-                    {item.room}
-                  </td>
-                  <td className="whitespace-nowrap px-6 py-4 text-slate-600">
-                    {item.day}
-                  </td>
-                  <td className="whitespace-nowrap px-6 py-4 text-slate-600">
-                    {item.time}
-                  </td>
-                  <td className="whitespace-nowrap px-6 py-4">
-                    <span
-                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                        STATUS_STYLES[item.status] || STATUS_STYLES.Pending
-                      }`}
+
+        {loadingSessions ? (
+          <div className="flex items-center justify-center gap-3 py-12 text-sm text-slate-500">
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+            Loading group timetable...
+          </div>
+        ) : (
+          <div className="overflow-x-auto bg-white">
+            <div id="timetable-export" className="min-w-[820px] bg-white p-5">
+              <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    {studentGroupName || timetableConfig.department} — Weekly Timetable
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Academic Year {timetableConfig.academicYear} · Semester {timetableConfig.semester}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 text-[11px] font-semibold">
+                  <span className="inline-flex items-center gap-1.5 text-blue-700">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-blue-500" /> CM
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-emerald-700">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" /> TD
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-purple-700">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-purple-500" /> TP
+                  </span>
+                </div>
+              </div>
+
+              <div
+                className="grid overflow-hidden rounded-xl border border-slate-200"
+                style={{
+                  gridTemplateColumns: `115px repeat(${availableDays.length}, minmax(140px, 1fr))`,
+                }}
+              >
+                {/* Header Row */}
+                <div className="border-b border-e border-slate-200 bg-slate-50 px-3 py-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Time
+                </div>
+                {availableDays.map((dayName) => (
+                  <div
+                    key={dayName}
+                    className="border-b border-e border-slate-200 bg-slate-50 px-3 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-700 last:border-e-0"
+                  >
+                    {dayName}
+                  </div>
+                ))}
+
+                {/* Time Slot Rows */}
+                {calendarTimeSlots.map((slot) => (
+                  <div key={slot} className="contents">
+                    <div
+                      dir="ltr"
+                      className="flex items-center justify-center border-b border-e border-slate-200 bg-slate-50/60 px-2 py-4 text-center font-mono text-xs font-semibold text-slate-600"
                     >
-                      {item.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                      {slot}
+                    </div>
+                    {availableDays.map((dayName) => {
+                      const cellSessions = sessions.filter(
+                        (s) => s.day === dayName && s.time === slot
+                      );
+                      return (
+                        <div
+                          key={`${dayName}-${slot}`}
+                          className="min-h-[96px] space-y-2 border-b border-e border-slate-200 bg-white p-2 last:border-e-0"
+                        >
+                          {cellSessions.map((session) => {
+                            const isCancelled =
+                              session.status === "CANCELLED" ||
+                              session.status === "TEACHER_ABSENT";
+                            const cardColors = isCancelled
+                              ? "border-red-200 bg-red-50 text-red-900 opacity-80"
+                              : session.type === "CM"
+                                ? "border-blue-200 bg-blue-50 text-blue-900"
+                                : session.type === "TD"
+                                  ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                                  : "border-purple-200 bg-purple-50 text-purple-900";
+
+                            const statusDot =
+                              session.status === "PUBLISHED"
+                                ? "bg-emerald-500"
+                                : isCancelled
+                                  ? "bg-red-500"
+                                  : "bg-amber-400";
+
+                            return (
+                              <div
+                                key={session.id}
+                                className={`w-full rounded-xl border p-2.5 text-start shadow-2xs ${cardColors}`}
+                              >
+                                <div className="flex items-start justify-between gap-1.5">
+                                  <span className="line-clamp-1 text-xs font-bold">
+                                    {session.module?.name || `Module #${session.moduleId}`}
+                                  </span>
+                                  <span
+                                    title={session.status}
+                                    className={`mt-1 h-2 w-2 shrink-0 rounded-full ${statusDot}`}
+                                  />
+                                </div>
+                                <p className="mt-1 text-[11px] font-semibold opacity-90">
+                                  {session.type} · {session.group?.name || "Promotion"}
+                                </p>
+                                <p className="mt-0.5 truncate text-[11px] opacity-80">
+                                  {session.room?.code || "Unassigned"} ·{" "}
+                                  {session.teacher?.name || "TBA"}
+                                </p>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Course Materials Section */}

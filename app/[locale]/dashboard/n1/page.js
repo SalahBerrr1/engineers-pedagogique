@@ -99,6 +99,8 @@ export default function N1DashboardPage() {
   const [deletingId, setDeletingId] = useState(null);
   const [viewMode, setViewMode] = useState("calendar");
   const [currentMode, setCurrentMode] = useState("NORMAL");
+  const [filterYear, setFilterYear] = useState("1");
+  const [filterSpecialty, setFilterSpecialty] = useState("CS");
   const [customSlots, setCustomSlots] = useState([]);
   const [isSlotsModalOpen, setIsSlotsModalOpen] = useState(false);
   const [draftSlots, setDraftSlots] = useState([]);
@@ -161,11 +163,16 @@ export default function N1DashboardPage() {
     [config.workingDays]
   );
 
-  const visibleSessions = useMemo(
-    () =>
-      sessions.filter((s) => (s.mode || "NORMAL") === currentMode),
-    [sessions, currentMode]
-  );
+  const availableSpecialties = useMemo(() => {
+    const set = new Set(SPECIALTIES);
+    for (const m of modules) {
+      if (m.specialty) set.add(m.specialty);
+    }
+    for (const g of groups) {
+      if (g.specialty) set.add(g.specialty);
+    }
+    return Array.from(set).sort();
+  }, [modules, groups]);
 
   const availableTimeSlots = useMemo(() => {
     if (currentMode !== "NORMAL" && customSlots.length > 0) {
@@ -185,13 +192,30 @@ export default function N1DashboardPage() {
     config.lunchDuration,
   ]);
 
-  const calendarTimeSlots = useMemo(() => {
-    const merged = new Set(availableTimeSlots);
-    for (const s of visibleSessions) {
-      if (s.time) merged.add(s.time);
-    }
-    return Array.from(merged).sort();
-  }, [availableTimeSlots, visibleSessions]);
+  const visibleSessions = useMemo(
+    () =>
+      sessions.filter((s) => {
+        if ((s.mode || "NORMAL") !== currentMode) return false;
+        // Hide sessions scheduled outside the configured working days or working hours
+        if (s.day && !availableDays.includes(s.day)) return false;
+        if (s.time && availableTimeSlots.length > 0 && !availableTimeSlots.includes(s.time)) {
+          return false;
+        }
+        const sYear = s.module?.year ?? s.group?.year;
+        const sSpecialty = s.module?.specialty ?? s.group?.specialty;
+        if (filterYear !== "ALL" && Number(sYear) !== Number(filterYear)) {
+          return false;
+        }
+        if (filterSpecialty !== "ALL" && sSpecialty !== filterSpecialty) {
+          return false;
+        }
+        return true;
+      }),
+    [sessions, currentMode, availableDays, availableTimeSlots, filterYear, filterSpecialty]
+  );
+
+  // Strictly show only the configured working time slots (never expand with out-of-hours slots)
+  const calendarTimeSlots = availableTimeSlots;
 
   const maxWeeklyCapacity = useMemo(
     () =>
@@ -2442,6 +2466,61 @@ export default function N1DashboardPage() {
           </div>
         </div>
 
+        {/* Year & Specialty Filter Bar */}
+        <div className="no-print flex flex-wrap items-center gap-3 border-b border-slate-200 bg-slate-50/70 px-6 py-3">
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Filter Timetable:
+          </span>
+          <div className="flex items-center gap-2">
+            <label htmlFor="n1-filter-year" className="text-xs font-semibold text-slate-700">
+              {t("form.year")}:
+            </label>
+            <select
+              id="n1-filter-year"
+              value={filterYear}
+              onChange={(e) => setFilterYear(e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-blue-600 focus:outline-none"
+            >
+              <option value="ALL">All Years</option>
+              {YEARS.map((y) => (
+                <option key={y} value={String(y)}>
+                  Year {y}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="n1-filter-specialty" className="text-xs font-semibold text-slate-700">
+              {t("form.specialty")}:
+            </label>
+            <select
+              id="n1-filter-specialty"
+              value={filterSpecialty}
+              onChange={(e) => setFilterSpecialty(e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-blue-600 focus:outline-none"
+            >
+              <option value="ALL">All Specialties</option>
+              {availableSpecialties.map((spec) => (
+                <option key={spec} value={spec}>
+                  {spec}
+                </option>
+              ))}
+            </select>
+          </div>
+          {(filterYear !== "ALL" || filterSpecialty !== "ALL") && (
+            <button
+              type="button"
+              onClick={() => {
+                setFilterYear("ALL");
+                setFilterSpecialty("ALL");
+              }}
+              className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+            >
+              Show All
+            </button>
+          )}
+        </div>
+
         {loading ? (
           <div className="flex items-center justify-center gap-3 py-12 text-sm text-slate-500">
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
@@ -2468,6 +2547,8 @@ export default function N1DashboardPage() {
                 <div>
                   <h3 className="text-base font-bold text-slate-900">
                     {config.department} — Weekly Timetable
+                    {filterSpecialty !== "ALL" ? ` · ${filterSpecialty}` : ""}
+                    {filterYear !== "ALL" ? ` · Year ${filterYear}` : ""}
                   </h3>
                   <p className="text-xs text-slate-500">
                     Academic Year {config.academicYear} · Semester {config.semester}

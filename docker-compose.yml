@@ -34,7 +34,7 @@ services:
       PROGRES_MOCK_URL: "http://progres_mock:8001" # ← ADDED
       LLM_PROVIDER: "${LLM_PROVIDER:-openrouter}"
       OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:-}"
-      OPENROUTER_MODEL: "${OPENROUTER_MODEL:-}"
+      OPENROUTER_MODEL: "${OPENROUTER_MODEL:-nvidia/nemotron-3.5-lightning:free}"
       GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
       GEMINI_MODEL: "${GEMINI_MODEL:-gemini-2.5-flash}"
       SESSION_SECRET: "${SESSION_SECRET:-}"

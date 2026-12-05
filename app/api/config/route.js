@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
+import { generateWorkingTimeSlots } from "@/lib/timetable";
 
 const DEFAULT_CONFIG = {
   department: "Computer Science",
@@ -17,7 +18,7 @@ const DEFAULT_CONFIG = {
 
 export async function GET(request) {
   try {
-    const { response } = await requireRole(request, ["N1", "N2", "N3", "TEACHER"]);
+    const { response } = await requireRole(request, ["N1", "N2", "N3", "TEACHER", "STUDENT"]);
     if (response) return response;
     let config = await prisma.timetableConfig.findFirst({
       orderBy: { id: "asc" },
@@ -126,16 +127,72 @@ export async function PUT(request) {
         })
       : await prisma.timetableConfig.create({ data });
 
+    // Clear any NORMAL-mode sessions scheduled outside the new workingDays or working hours
+    const validSlots = generateWorkingTimeSlots(startTime, endTime, {
+      sessionDuration,
+      breakDuration,
+      lunchDuration,
+    }).map((s) => s.time);
+
+    const outOfRangeSessions = await prisma.session.findMany({
+      where: {
+        mode: "NORMAL",
+        day: { not: null },
+        time: { not: null },
+        OR: [
+          { day: { notIn: workingDays } },
+          ...(validSlots.length > 0 ? [{ time: { notIn: validSlots } }] : []),
+        ],
+      },
+      select: { id: true },
+    });
+
+    if (outOfRangeSessions.length > 0) {
+      const outIds = outOfRangeSessions.map((s) => s.id);
+      const attSessions = await prisma.attendanceSession.findMany({
+        where: { sessionId: { in: outIds } },
+        select: { id: true },
+      });
+      const attSessionIds = attSessions.map((a) => a.id);
+
+      await prisma.$transaction([
+        ...(attSessionIds.length > 0
+          ? [
+              prisma.justification.deleteMany({
+                where: {
+                  attendanceRecord: { attendanceSessionId: { in: attSessionIds } },
+                },
+              }),
+              prisma.attendanceRecord.deleteMany({
+                where: { attendanceSessionId: { in: attSessionIds } },
+              }),
+              prisma.attendanceSession.deleteMany({
+                where: { id: { in: attSessionIds } },
+              }),
+            ]
+          : []),
+        prisma.attendance.deleteMany({ where: { sessionId: { in: outIds } } }),
+        prisma.attendanceImportRow.deleteMany({
+          where: { attendanceImport: { sessionId: { in: outIds } } },
+        }),
+        prisma.attendanceImport.deleteMany({ where: { sessionId: { in: outIds } } }),
+        prisma.session.deleteMany({ where: { id: { in: outIds } } }),
+      ]);
+    }
+
     await writeAudit({
       actor,
       action: "TIMETABLE_CONFIG_UPDATE",
       objectType: "TimetableConfig",
       objectId: saved.id,
       before: existing || null,
-      after: saved,
+      after: { ...saved, clearedOutOfRangeSessions: outOfRangeSessions.length },
     });
 
-    return NextResponse.json(saved, { status: 200 });
+    return NextResponse.json(
+      { ...saved, clearedOutOfRangeSessions: outOfRangeSessions.length },
+      { status: 200 }
+    );
   } catch (error) {
     console.error("PUT /api/config error:", error);
     return NextResponse.json(

@@ -1,0 +1,192 @@
+================================================================================
+PROMPT FOR CLAUDE — PROFESSIONAL JURY REPORT GENERATOR (30+ PAGES)
+Project: PUI Pédagogie — University Pedagogical Governance & Timetable Platform
+================================================================================
+
+Act as a Senior Software Architect, Academic Technical Writer, and University Systems Engineer.
+Your task is to write a complete, publication-grade, jury-ready Engineering / Capstone / Final-Year Project Report (minimum 30 pages — target 35 to 42 pages, ~12,000–16,000 words) for the platform **PUI Pédagogie** (`engineers-pedagogique`).
+
+IMPORTANT WRITING RULES:
+1. Write in a formal, rigorous, academic engineering style (you may write in French or English — default to formal French for Algerian/Francophone university juries unless I ask for English at the end of this prompt).
+2. Do NOT summarize, skip sections, or use placeholders like "[insert details here]". Write every chapter in full, rich technical detail.
+3. Include structured Markdown tables, numbered sections, concrete architectural diagrams (using Mermaid syntax for Use Case, Sequence, Component, Deployment, and ERD diagrams), RBAC permission matrices, API endpoint catalogs, business rule specifications (RG-14, RG-16, RG-19), and concrete test scenarios.
+4. Keep every technical detail strictly grounded in the real project specification provided below.
+5. Because the report must exceed 30 pages, if you approach output length limits, structure your delivery cleanly part-by-part (e.g., Part 1: Front Matter + Chapters 1–2, Part 2: Chapters 3–4, Part 3: Chapters 5–6, Part 4: Chapters 7–8 + Appendices) and prompt me to say "Continue" after each part without losing depth or rigor.
+
+================================================================================
+1. PROJECT IDENTITY & CONTEXT
+================================================================================
+- Platform Name: PUI Pédagogie (Portail Universitaire Intégré — Gestion Pédagogique)
+- Repository / App Name: engineers-pedagogique
+- Problem Statement:
+  Universities face severe operational fragmentation across timetable scheduling, room allocation, attendance tracking, absence justification, makeup (rattrapage) session coordination, exclusion governance, and multi-level institutional oversight (Department, Faculty, Rectorate). Manual spreadsheets and disconnected tools cause room/teacher/group conflicts, delayed notifications to students, lack of auditability on published schedule changes, and poor visibility for Deans and the Rectorate.
+- Proposed Solution:
+  A unified, containerized, multilingual (English, French, Arabic with full RTL support), role-based web platform with automated conflict checking, live QR + CSV attendance tracking, a rattrapage approval workflow, PDF/Excel reporting, PROGRES integration, RBAC-scoped automated notifications, an immutable audit log (RG-16), and a role-aware AI Academic Assistant with RAG and tool calling.
+
+================================================================================
+2. SYSTEM ARCHITECTURE & TECHNOLOGY STACK
+================================================================================
+- Frontend & Full-Stack Framework:
+  - Next.js 16.5.0 (App Router + Turbopack)
+  - React 19.3.1 & React DOM 19.3.1
+  - Tailwind CSS v4 (`@tailwindcss/postcss`) with Light/Dark theme (`next-themes`)
+  - Internationalization: `next-intl` v4.16.3 supporting `en`, `fr`, and `ar` (RTL layout + `Noto Sans Arabic`, `Geist`, `Geist Mono`)
+  - Data Visualization: `recharts` v3.11.3 (Dean & Rectorate analytics dashboards)
+  - QR Code Generation & Scanning: `qrcode.react` v4.2.0 (teacher display) & `html5-qrcode` v2.3.8 (student camera scanner)
+  - Document Exports: `pdf-lib` v1.17.1 + `@pdf-lib/fontkit` (with bundled `NotoSansArabic-Regular.ttf` for Arabic shaping via `lib/arabicPdf.js`) and `exceljs` v4.4.0
+  - Notifications UI: `react-hot-toast` v2.6.1
+- Backend & Data Layer:
+  - Next.js Route Handlers (`app/api/**`) — 60+ RESTful endpoints
+  - ORM: Prisma v6.19.3 (`@prisma/client`) with versioned SQL migrations (`prisma/migrations/`)
+  - Relational Database: PostgreSQL 17 (`postgres:17-alpine`)
+- External / Microservice Integration:
+  - `progres_mock`: Python 3.12 + FastAPI + Uvicorn microservice (port 8001) simulating the Algerian Ministry of Higher Education PROGRES system (health check, synchronization, read-only student grades retrieval).
+- AI Academic Assistant Layer:
+  - Provider-agnostic LLM engine (`lib/assistant/llm.js`, `lib/assistant/engine.js`, `lib/assistant/tools.js`, `lib/assistant/rag.js`)
+  - Primary provider: OpenRouter (OpenAI-compatible Chat Completions with tool calling) using `nvidia/nemotron-3.5-lightning:free` with an automatic multi-model fallback chain (`baidu/ernie-5.5-flash-preview:free`, `google/gemma-4-26b-a4b-it:free`, `openrouter/free`), 30s per-attempt timeout, and 1500 `max_tokens`.
+  - Optional provider: Google Gemini (`gemini-2.5-flash`) via `LLM_PROVIDER=gemini`.
+  - Grounded RAG over official university regulations (`docs/university/procedure-examens.md`, `procedure-justifications.md`, `reglement-absences.md`) + strict read-only RBAC database tools.
+- Containerization & Deployment:
+  - Multi-stage `Dockerfile` (`node:22-alpine` -> `deps` -> `builder` -> `runner`)
+  - Startup command: `npx prisma migrate deploy && npx prisma db seed && npm start`
+  - `docker-compose.yml` orchestrating 3 services: `db` (PostgreSQL 17 with healthcheck & persistent volume `pg_data`), `web` (Next.js production server on port 3000), `progres_mock` (FastAPI on port 8001).
+
+================================================================================
+3. SECURITY, AUTHENTICATION & GOVERNANCE RULES
+================================================================================
+- Authentication (`lib/auth.js`):
+  - Password hashing using Node.js `crypto.scryptSync` with random 16-byte per-user salt (`scrypt$<salt>$<hash>`) and constant-time verification (`crypto.timingSafeEqual`).
+  - Signed HTTP-only session cookies (`pui_session`, HMAC-SHA256 signed payload with 8-hour TTL, `sameSite: "lax"`).
+  - Zero-trust identity enforcement: every API route calls `requireRole(request, allowedRoles)` which verifies the cookie signature and ALWAYS reloads the user & role directly from PostgreSQL (never trusting client headers).
+- Role-Based Access Control (5 Hierarchical Roles):
+  1. STUDENT (A1): Personal schedule, QR attendance check-in, absence tracking & justification upload, course materials, AI assistant, personal Email Outbox.
+  2. TEACHER (A2): Assigned schedule, absence declaration, rattrapage session requests, QR attendance + CSV import, attendance history, PDF/Excel exports, course materials upload, teaching wishes (Fiches de vœux), AI assistant, personal Email Outbox.
+  3. N1 (Department Head): Department timetable settings & scheduling (manual + AI), Year/Specialty filtering, All Timetables Explorer, rattrapage approval/rejection, teaching & group assignments, teacher wishes review, attendance exports, justification decisions, student absences & exclusion escalation (with read-only PROGRES grades), department resources, department-scoped Email Outbox, Audit Log.
+  4. N2 / DEAN (Faculty Dean): Faculty statistics & analytics charts, department creation & semester room attribution, All Timetables Explorer (with Department filter), student exclusion approval/rejection, faculty-scoped Email Outbox, Audit Log.
+  5. N3 (Rectorate / Recteur): University-wide executive dashboard KPIs, exclusion notification trend analytics (30d/90d/All time & by department), Faculties Overview & Faculty creation (`POST /api/rectorate/faculties`), University Calendar governance (RG-19), read-only global exclusions audit, global Email Outbox, Audit Log.
+- Key Business Rules Implemented:
+  - RG-14 (Automatic Teacher Absence Detection — `lib/teacherAbsenceRg14.js`): Idempotently flags a session as `TEACHER_ABSENT` if the teacher misses the 15-minute roll-call window and dispatches a single `TEACHER_ABSENCE_ALERT` to N1.
+  - RG-16 (Mandatory Audit Trail — `lib/audit.js` + `components/ReasonModal.js`): Records actor, role, action, objectType, objectId, before/after JSON snapshots, and mandatory official justification reason whenever a `PUBLISHED` session is modified.
+  - RG-19 (University Calendar Governance): Rectorate configures official academic year, S1/S2 start/end dates, Ramadan schedule window, and national holidays.
+  - Strict Room-Type & Conflict Rules: `CM` -> `AMPHI` (promotion-wide, `groupId = null`), `TD` -> `SMALL` (requires `groupId`), `TP` -> `LAB` or `SMALL` (requires `groupId`). Enforces zero room, teacher, or group double-booking.
+  - Absence Thresholds & Justification Window: Warning at 5 absences, exclusion escalation at 6+ absences, 3-working-day justification submission window (excluding Friday/Saturday).
+
+================================================================================
+4. DATABASE SCHEMA (34 PRISMA MODELS IN POSTGRESQL 17)
+================================================================================
+Core Academic & Governance Models:
+- `User` (roles: STUDENT, TEACHER, N1, N2, N3, DEAN; facultyId; groupId)
+- `Faculty` (code, name, deanName, createdAt)
+- `Department` (name, code, facultyId)
+- `Group` (name, year, specialty, level, size)
+- `Room` (code, capacity, type: AMPHI/SMALL/LAB, status: AVAILABLE/MAINTENANCE)
+- `RoomAttribution` (roomId, departmentId, semester, attributedById)
+- `Module` (name, code, intitule, departement, year, specialty, level, absenceThreshold, requiredCm/Td/Tp)
+- `Wish` (teacherId, moduleId, rank 1..3 — Fiches de vœux)
+- `TeachingAssignment` (teacherId, moduleId, type)
+- `GroupAssignment` (moduleId, type, groupId, teacherId)
+- `Session` (moduleId, groupId, teacherId, roomId, type, academicYear, semester, day, time, mode: NORMAL/RAMADAN/EXAM, status: UNASSIGNED/DRAFT/PUBLISHED/CANCELLED/TEACHER_ABSENT)
+- `RattrapageRequest` (teacherId, moduleId, groupId, roomId, type, day, time, mode, reason, status: PENDING/APPROVED/REJECTED, decisionReason, decidedById, createdSessionId)
+
+Attendance, Justifications & Exclusions:
+- `AttendanceSession` (sessionId, token, expiresAt, status: OPEN/CLOSED)
+- `AttendanceRecord` (attendanceSessionId, studentId, status: PRESENT/ABSENT, mode, scannedAt)
+- `Attendance` (sessionId, studentId, status)
+- `AttendanceImport` & `AttendanceImportRow` (CSV batch import separated from QR records)
+- `Justification` (attendanceRecordId, fileUrl, fileName, fileData, comment, status, decisionReason, decidedById)
+- `ExclusionRequest` (studentId, status, reason, decidedById)
+
+Configuration, Communication & Audit:
+- `TimetableConfig` (department, academicYear, semester, workingDays[], startTime, endTime, sessionDuration, breakDuration, lunchDuration, mode)
+- `CustomTimeSlot` (departmentId, mode, startTime, endTime)
+- `SystemSetting` (absenceLimit, justificationDays)
+- `UniversityCalendar` (academicYear, s1Start/End, s2Start/End, ramadanStart/End, holidays JSON)
+- `DemoClock` (day, time)
+- `Resource` (moduleId, title, type, version, isPublic, fileUrl, fileName, mimeType, fileSize, fileData, uploadedById)
+- `EmailOutbox` (to, subject, body, sentAt)
+- `Notification` (userId, title, message, isRead, createdAt)
+- `AuditLog` (actorId, actorRole, action, objectType, objectId, before, after, reason, createdAt)
+
+Legacy French Attendance Schema Models (maintained for compatibility):
+- `Utilisateur`, `Salle`, `Seance`, `SessionQR`, `Presence`, `JournalAudit`.
+
+================================================================================
+5. DETAILED FUNCTIONAL MODULES IMPLEMENTED
+================================================================================
+1. Timetable Management & Strict Working-Hours Enforcement (N1):
+   - Configurable working days, start/end time, session/break/lunch durations, and Normal/Ramadan/Exam modes.
+   - Saving settings automatically clears out-of-range sessions outside the new working days or hours.
+   - Year & Specialty filtering on the N1 timetable (Calendar Squares View & Table View) so Year 1 and Year 2/3 sessions are cleanly separated.
+   - Clear Schedule (`DELETE /api/sessions/clear`) transactionally clears all sessions (including published and imported ones) without foreign-key failures; Publish All Drafts (`PATCH /api/sessions/publish`) notifies all concerned teachers and students.
+2. Multi-Dimensional Timetables Explorer (`components/TimetablesExplorer.js` for N1 & Dean):
+   - Dedicated "All Timetables" section on both N1 (`/dashboard/n1/timetables`) and Dean (`/dashboard/dean/timetables`).
+   - Three views: (a) By Specialty & Year (with Department filter for Dean and optional Group filter), (b) By Teacher (live name search + dropdown), (c) By Room (code/type search + dropdown).
+3. Rattrapage (Makeup Session) Request & Approval Workflow:
+   - Teacher clicks "Add Rattrapage Session" -> modal dynamically queries `/api/rattrapages/available-rooms` for free compatible rooms at the chosen day/time, flags teacher/group conflicts, and submits request to N1.
+   - Teacher tracks request statuses (`Pending`, `Approved`, `Rejected`) on their portal.
+   - N1 reviews requests at `/dashboard/n1/rattrapages` with status filters, one-click Approve (re-verifies conflicts, creates & publishes the `Session` transactionally), or Reject (with optional reason modal).
+4. Student Portal & PDF Export:
+   - Displays the student's live group timetable in the exact N1-style calendar grid (squares), scoped to their group's TD/TP sessions and their year/specialty CM sessions.
+   - One-click landscape A4 PDF timetable export (`GET /api/timetable/export` using `pdf-lib` with EN/FR/AR support).
+   - Live QR code scanner (`html5-qrcode`) and manual check-in code, absence dashboard, 3-working-day justification upload, and protected course resources.
+5. Attendance Tracking & Present/Absent PDF & Excel Exports:
+   - Teachers launch live QR check-in sessions, import CSV attendance sheets (preview, validate, confirm), and review attendance history.
+   - Both Teachers and N1 can export formatted PDFs (`GET /api/attendance/export`) filtered to **All Students (Present & Absent)**, **Present Students Only**, or **Absent Students Only**, plus Excel (`.xlsx`), with full Arabic/French/English support.
+6. Automated RBAC Notification & Email Outbox Engine (`lib/notifications.js`, `GET /api/emails`):
+   - Automatically dispatches both `EmailOutbox` and in-app `Notification` entries to all concerned users on: rattrapage submission (N1 + teacher), rattrapage approval (teacher + all concerned group/promotion students), rattrapage rejection (teacher), session cancellation/modification (N1 + concerned students + teacher), timetable publication (teachers + students), RG-14 teacher absence, justification decisions, and exclusion escalations/decisions.
+   - Strict server-side RBAC scoping on `GET /api/emails`: Students & Teachers see only their own emails; N1 sees department scope; Dean (N2) sees faculty scope; Rectorate (N3) has global audit oversight.
+7. Faculty Governance & Rectorate Oversight (N2 & N3):
+   - Dean dashboard with Recharts analytics, department management, room attribution, and exclusion approvals.
+   - Rectorate global KPIs, Exclusion Notifications Analytics Charts (30d/90d/All time & by department), University Calendar (RG-19), Global Exclusions Audit, and **Add Faculty** management (`POST /api/rectorate/faculties`).
+8. Role-Aware AI Academic Assistant:
+   - Floating chat widget across all portals + dedicated student assistant page.
+   - Strict session-based role enforcement, read-only database tools, regulation RAG, trilingual output, and resilient OpenRouter multi-model fallback.
+
+================================================================================
+6. REQUIRED 30+ PAGE REPORT STRUCTURE (CHAPTER-BY-CHAPTER OUTLINE)
+================================================================================
+Please generate the full report following this exact academic structure:
+
+- **Front Matter (~3 pages)**:
+  - Cover Page template (University, Faculty, Department, Title, Authors, Supervisor, Jury Members, Academic Year 2025–2026)
+  - Dedication & Acknowledgments
+  - Abstract (English, French, Arabic) + Keywords
+  - Detailed Table of Contents, List of Figures, List of Tables, List of Acronyms (PUI, RBAC, PROGRES, CM/TD/TP, QR, RAG, LLM, ORM, RG-14/16/19, RTL)
+- **General Introduction (~2 pages)**:
+  - Context, Problem Statement, Objectives, Scope, and Report Organization.
+- **Chapter 1: Context, Domain Study & State of the Art (~5 pages)**:
+  - Pedagogical organization in Algerian / LMD universities (Faculties, Departments, Specialties, Years, Groups, CM/TD/TP, PROGRES).
+  - Analysis of existing manual/legacy processes and pain points.
+  - Comparative study of existing academic management platforms (table comparing features, RBAC, conflict resolution, QR attendance, AI assistant, Arabic RTL).
+  - Functional and non-functional requirements specification.
+- **Chapter 2: System Analysis & Modeling (~6 pages)**:
+  - Actors and RBAC Privilege Matrix (comprehensive table across A1, A2, N1, N2, N3).
+  - Global & Detailed Use Case Diagrams (Mermaid diagrams + structured textual descriptions for Rattrapage workflow, QR Attendance, Timetable Generation, Exclusion Escalation, Faculty Management).
+  - Key Sequence Diagrams (Mermaid): Authentication flow, Rattrapage Request -> N1 Approval -> Auto-Publish -> Student Notification, Live QR Attendance & PDF Export, AI Assistant Tool-Calling Loop.
+  - Business Rules Catalog (RG-14, RG-16, RG-19, Room-Type constraints, Absence thresholds).
+- **Chapter 3: Architecture & Database Design (~6 pages)**:
+  - Global Multi-Tier & Containerized Architecture Diagram (Mermaid: Client Browser <-> Next.js App Router/API <-> Prisma ORM <-> PostgreSQL 17 + `progres_mock` FastAPI + OpenRouter/Gemini LLM).
+  - Technology Stack Justification (why Next.js 16, React 19, Prisma, PostgreSQL 17, Tailwind v4, `next-intl`, `pdf-lib`, Docker).
+  - Complete Entity-Relationship Diagram (Mermaid `erDiagram`) and Data Dictionary covering all 34 Prisma models, constraints, indexes, and foreign-key cascades.
+  - Security Architecture (HMAC-SHA256 cookies, scrypt password hashing, zero-trust DB role reload, RBAC Email Outbox scoping, secret redaction in LLM logs).
+- **Chapter 4: Detailed Implementation of Core Modules (~8 pages)**:
+  - Module 1: Timetable Engine, Working-Hours Enforcement & Clear/Publish Lifecycle.
+  - Module 2: Multi-Dimensional Timetables Explorer (N1 & Dean) and Student Calendar Grid + Landscape PDF Export.
+  - Module 3: Rattrapage Request & Approval Workflow (Dynamic Free-Room Discovery & Transactional Publishing).
+  - Module 4: Attendance System (Live QR, Camera Scanner, CSV Import Validation, and Filtered Present/Absent PDF & Excel Exports).
+  - Module 5: Automated RBAC Notification Engine & Email Outbox.
+  - Module 6: Faculty & Rectorate Governance (Analytics Charts, Add Faculty, RG-19 Calendar, PROGRES Integration).
+  - Module 7: Role-Aware AI Academic Assistant (LLM Fallback Chain, Tool Calling, Regulation RAG, Security Guardrails).
+  - Complete REST API Reference Table (Method, Endpoint, Allowed Roles, Purpose).
+- **Chapter 5: Testing, Validation & Deployment (~4 pages)**:
+  - Testing Strategy: Unit/Lint validation (ESLint, TypeScript, Prisma schema), API & RBAC authorization testing, Conflict & Transaction edge-case tests, PDF/Arabic rendering verification, LLM latency & fallback benchmarks (before: 74s timeout -> after: 4.8s).
+  - Database Seeding & Load Simulation (33+ tables populated to 40–60 rows each).
+  - Docker Containerization & Production Deployment Guide (`Dockerfile`, `docker-compose.yml`, migrations, health checks, troubleshooting P3009 idempotent migrations).
+- **General Conclusion & Future Perspectives (~2 pages)**:
+  - Synthesis of achievements against initial objectives, limitations, and roadmap (real SMTP/SMS push, native mobile app, live PROGRES API, predictive dropout analytics).
+- **Bibliography & Appendices (~2 pages)**:
+  - Academic & technical references, Demo Credentials Table, Environment Variables Reference.
+
+================================================================================
+END OF PROMPT — BEGIN GENERATING PART 1 NOW
+================================================================================

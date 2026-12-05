@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import { RattrapageModal } from "@/components/RattrapageModal";
+import { AttendanceExportButtons } from "@/components/AttendanceExportButtons";
 
 const SESSION_STATUS_STYLES = {
   PUBLISHED: "border-emerald-200 bg-emerald-50 text-emerald-700",
@@ -247,6 +248,14 @@ export default function TeacherDashboardPage() {
                             >
                               {t("takeAttendance")}
                             </Link>
+                          )}
+
+                          {!isUnassigned && (
+                            <AttendanceExportButtons
+                              sessionId={session.id}
+                              hasImport={Boolean(session.latestImport)}
+                              compact
+                            />
                           )}
 
                           <button

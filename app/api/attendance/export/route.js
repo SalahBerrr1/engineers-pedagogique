@@ -414,6 +414,10 @@ export async function GET(request) {
     const sessionId = Number(searchParams.get("sessionId"));
     const source = (searchParams.get("source") || "").trim().toLowerCase();
     const format = (searchParams.get("format") || "").trim().toLowerCase();
+    const rawStatusFilter = (searchParams.get("statusFilter") || "ALL").trim().toUpperCase();
+    const statusFilter = ["ALL", "PRESENT", "ABSENT"].includes(rawStatusFilter)
+      ? rawStatusFilter
+      : "ALL";
     const rawLocale = (searchParams.get("locale") || "en").trim().toLowerCase();
     const locale = ["en", "fr", "ar"].includes(rawLocale) ? rawLocale : "en";
     const labels = EXPORT_LABELS[locale] || EXPORT_LABELS.en;
@@ -502,9 +506,21 @@ export async function GET(request) {
       });
     }
 
+    if (statusFilter !== "ALL") {
+      rows = rows.filter((r) => r.status === statusFilter);
+    }
+
+    const filterSuffix =
+      statusFilter === "PRESENT"
+        ? ` — ${labels.presentLabel}`
+        : statusFilter === "ABSENT"
+          ? ` — ${labels.absentLabel}`
+          : "";
+
     const meta = {
-      sourceLabel:
-        source === "imported" ? labels.sourceImported : labels.sourcePlatform,
+      sourceLabel: `${
+        source === "imported" ? labels.sourceImported : labels.sourcePlatform
+      }${filterSuffix}`,
       course: session.module?.name || `Module #${session.moduleId}`,
       group: session.group?.name || "All Groups (CM)",
       dateLabel: `${session.day || "-"} ${session.time || ""}`.trim(),
@@ -518,7 +534,8 @@ export async function GET(request) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
-    const baseFileName = `attendance-${source}-${safeCourseSlug || "session"}-${sessionId}`;
+    const statusSlug = statusFilter === "ALL" ? "" : `-${statusFilter.toLowerCase()}`;
+    const baseFileName = `attendance-${source}${statusSlug}-${safeCourseSlug || "session"}-${sessionId}`;
 
     if (format === "pdf") {
       const pdfBuffer = await buildPdfBuffer({

@@ -152,6 +152,14 @@ model Department {
   createdAt DateTime @default(now())
 }
 
+model Faculty {
+  id        Int      @id @default(autoincrement())
+  code      String   @unique
+  name      String   @unique
+  deanName  String?
+  createdAt DateTime @default(now())
+}
+
 model Module {
   id                  Int                  @id @default(autoincrement())
   name                String               @unique

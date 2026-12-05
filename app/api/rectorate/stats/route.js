@@ -9,6 +9,7 @@ export async function GET(request) {
     if (response) return response;
 
     const [
+      savedFaculties,
       departments,
       totalStudents,
       totalTeachers,
@@ -18,6 +19,7 @@ export async function GET(request) {
       totalAbsentRecords,
       config,
     ] = await Promise.all([
+      prisma.faculty.findMany({ select: { code: true } }),
       prisma.department.findMany({ select: { id: true, facultyId: true } }),
       prisma.user.count({ where: { role: "STUDENT" } }),
       prisma.user.count({ where: { role: "TEACHER" } }),
@@ -33,9 +35,10 @@ export async function GET(request) {
       prisma.timetableConfig.findFirst({ orderBy: { id: "asc" } }),
     ]);
 
-    const facultySet = new Set(
-      departments.map((d) => d.facultyId || "FAC-ENG")
-    );
+    const facultySet = new Set([
+      ...savedFaculties.map((f) => String(f.code || "").trim().toUpperCase()),
+      ...departments.map((d) => String(d.facultyId || "FAC-ENG").trim().toUpperCase()),
+    ].filter(Boolean));
     if (facultySet.size === 0) {
       facultySet.add("FAC-ENG");
     }

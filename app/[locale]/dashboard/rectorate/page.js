@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 import { RectorateAnalyticsCharts } from "@/components/RectorateAnalyticsCharts";
 
 export default function RectorateGlobalDashboardPage() {
@@ -15,6 +16,49 @@ export default function RectorateGlobalDashboardPage() {
   const [faculties, setFaculties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [isAddFacultyOpen, setIsAddFacultyOpen] = useState(false);
+  const [facultyCode, setFacultyCode] = useState("");
+  const [facultyName, setFacultyName] = useState("");
+  const [facultyDeanName, setFacultyDeanName] = useState("");
+  const [creatingFaculty, setCreatingFaculty] = useState(false);
+
+  const handleCreateFaculty = async (e) => {
+    e.preventDefault();
+    const code = facultyCode.trim().toUpperCase();
+    const name = facultyName.trim();
+    if (!code || !name) {
+      toast.error(t("faculties.missingFields"));
+      return;
+    }
+
+    setCreatingFaculty(true);
+    try {
+      const res = await fetch("/api/rectorate/faculties", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code,
+          name,
+          deanName: facultyDeanName.trim() || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || t("faculties.createError"));
+      }
+      toast.success(t("faculties.createSuccess"));
+      setFacultyCode("");
+      setFacultyName("");
+      setFacultyDeanName("");
+      setIsAddFacultyOpen(false);
+      await fetchOverview();
+    } catch (err) {
+      toast.error(err.message || t("faculties.createError"));
+    } finally {
+      setCreatingFaculty(false);
+    }
+  };
 
   const fetchOverview = useCallback(async () => {
     try {
@@ -172,13 +216,35 @@ export default function RectorateGlobalDashboardPage() {
         id="faculties"
         className="scroll-mt-8 rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900"
       >
-        <div className="border-b border-slate-200 px-6 py-5 dark:border-slate-800">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-            {t("faculties.title")}
-          </h2>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {t("faculties.subtitle")}
-          </p>
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-6 py-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              {t("faculties.title")}
+            </h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              {t("faculties.subtitle")}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsAddFacultyOpen(true)}
+            className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-xl bg-purple-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-purple-700"
+          >
+            <svg
+              className="h-4 w-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={2}
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 4.5v15m7.5-7.5h-15"
+              />
+            </svg>
+            <span>{t("faculties.addButton")}</span>
+          </button>
         </div>
 
         <div className="overflow-x-auto">
@@ -230,6 +296,7 @@ export default function RectorateGlobalDashboardPage() {
                       </div>
                       <div className="text-xs text-slate-500 dark:text-slate-400">
                         {faculty.id}
+                        {faculty.deanName ? ` · ${faculty.deanName}` : ""}
                       </div>
                     </td>
                     <td className="px-6 py-4">
@@ -265,6 +332,93 @@ export default function RectorateGlobalDashboardPage() {
           </table>
         </div>
       </section>
+
+      {/* Add Faculty Modal */}
+      {isAddFacultyOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  {t("faculties.modalTitle")}
+                </h3>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {t("faculties.modalSubtitle")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAddFacultyOpen(false)}
+                className="cursor-pointer rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+              >
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateFaculty} className="mt-4 space-y-4">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {t("faculties.codeLabel")}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={facultyCode}
+                  onChange={(e) => setFacultyCode(e.target.value.toUpperCase())}
+                  placeholder={t("faculties.codePlaceholder")}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-purple-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {t("faculties.nameLabel")}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={facultyName}
+                  onChange={(e) => setFacultyName(e.target.value)}
+                  placeholder={t("faculties.namePlaceholder")}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-purple-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {t("faculties.deanLabel")}
+                </label>
+                <input
+                  type="text"
+                  value={facultyDeanName}
+                  onChange={(e) => setFacultyDeanName(e.target.value)}
+                  placeholder={t("faculties.deanPlaceholder")}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-purple-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsAddFacultyOpen(false)}
+                  className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
+                >
+                  {tCommon("cancel")}
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingFaculty || !facultyCode.trim() || !facultyName.trim()}
+                  className="cursor-pointer rounded-xl bg-purple-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-purple-700 disabled:opacity-50"
+                >
+                  {creatingFaculty ? t("faculties.creating") : t("faculties.createSubmit")}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -14,7 +14,20 @@ export async function GET(request) {
     const where = {};
     if (actor.role === "STUDENT") {
       if (actor.groupId) {
-        where.OR = [{ groupId: actor.groupId }, { groupId: null, type: "CM" }];
+        where.OR = [
+          { groupId: actor.groupId },
+          actor.group
+            ? {
+                groupId: null,
+                type: "CM",
+                module: {
+                  year: actor.group.year,
+                  specialty: actor.group.specialty,
+                },
+              }
+            : { groupId: null, type: "CM" },
+        ];
+        where.status = { in: ["PUBLISHED", "CANCELLED", "TEACHER_ABSENT"] };
       } else {
         where.groupId = -1;
       }
