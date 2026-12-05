@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
-import { sendNotification } from "@/lib/notifications";
+import { notifyRattrapageDecision } from "@/lib/notifications";
 
 const REQUEST_INCLUDE = {
   teacher: { select: { id: true, name: true, email: true } },
@@ -175,20 +175,7 @@ export async function PATCH(request, { params }) {
       reason: decisionReason || existing.reason || null,
     });
 
-    if (existing.teacher?.email) {
-      await sendNotification(
-        `RATTRAPAGE_${status}`,
-        existing.teacher.email,
-        status === "APPROVED"
-          ? `Rattrapage Approved: ${existing.module?.name || "Session"}`
-          : `Rattrapage Rejected: ${existing.module?.name || "Session"}`,
-        status === "APPROVED"
-          ? `Your rattrapage session for ${existing.module?.name} (${existing.type}) on ${existing.day} at ${existing.time} in room ${existing.room?.code} has been approved and added to the schedule.`
-          : `Your rattrapage request for ${existing.module?.name} (${existing.type}) on ${existing.day} at ${existing.time} was rejected by the Department Head.${
-              decisionReason ? ` Reason: ${decisionReason}` : ""
-            }`
-      );
-    }
+    await notifyRattrapageDecision(updated, status, decisionReason);
 
     return NextResponse.json(updated, { status: 200 });
   } catch (error) {

@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
+import {
+  notifySessionCancelled,
+  notifySessionUpdated,
+} from "@/lib/notifications";
 
 const ALLOWED_STATUSES = new Set(["UNASSIGNED", "DRAFT", "PUBLISHED", "CANCELLED"]);
 
@@ -185,6 +189,10 @@ export async function PATCH(request, { params }) {
         reason: reason || null,
       });
 
+      if (updated.status === "PUBLISHED") {
+        await notifySessionUpdated(updated, reason || null);
+      }
+
       return NextResponse.json(updated, { status: 200 });
     }
 
@@ -233,6 +241,10 @@ export async function PATCH(request, { params }) {
       after: { status: updated.status },
       reason: reason || null,
     });
+
+    if (status === "CANCELLED" && existing.status !== "CANCELLED") {
+      await notifySessionCancelled(updated, actor, reason || null);
+    }
 
     return NextResponse.json(updated, { status: 200 });
   } catch (error) {

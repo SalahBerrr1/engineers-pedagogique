@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
-import { sendNotification } from "@/lib/notifications";
+import { notifyRattrapageSubmitted } from "@/lib/notifications";
 
 function isRoomCompatible(roomType, sessionType) {
   if (sessionType === "CM") return roomType === "AMPHI";
@@ -210,26 +210,7 @@ export async function POST(request) {
       reason,
     });
 
-    const n1Users = await prisma.user.findMany({
-      where: { role: "N1" },
-      select: { email: true },
-    });
-    const recipients = n1Users.length > 0 ? n1Users.map((u) => u.email) : ["n1@pui.edu"];
-
-    await Promise.all(
-      recipients.map((email) =>
-        sendNotification(
-          "RATTRAPAGE_REQUEST",
-          email,
-          `Rattrapage Request: ${moduleRecord.name} (${sessionType})`,
-          `${actor.name} requested a rattrapage session for ${moduleRecord.name} (${sessionType}${
-            groupRecord ? ` · ${groupRecord.name}` : ""
-          }) on ${day} at ${time} in room ${roomRecord.code}.${
-            reason ? ` Reason: ${reason}` : ""
-          }`
-        )
-      )
-    );
+    await notifyRattrapageSubmitted(created);
 
     return NextResponse.json(created, { status: 201 });
   } catch (error) {
